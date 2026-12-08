@@ -1,0 +1,1453 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>eKEMARI VERSUS - 雅・蹴鞠対戦 3D</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;900&family=Noto+Serif+JP:wght@600;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none;touch-action:manipulation;}
+html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#050a18;font-family:'Inter','Noto Serif JP',sans-serif;color:#fff;}
+.font-serif-jp{font-family:'Noto Serif JP',serif;}
+#game-canvas{display:block;width:100%;height:100%;position:fixed;inset:0;z-index:1;}
+.ef-panel{background:linear-gradient(135deg,rgba(13,24,56,.92),rgba(7,13,32,.88));border:1px solid rgba(229,193,88,.35);box-shadow:0 8px 28px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.12);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);}
+.ef-skew{transform:skewX(-10deg);}.ef-unskew{transform:skewX(10deg);}
+.ef-btn{background:linear-gradient(135deg,#162652,#0d1736);border:1px solid rgba(229,193,88,.45);box-shadow:0 4px 14px rgba(0,0,0,.4);transition:all .15s ease;cursor:pointer;}
+.ef-btn:hover:not(:disabled){background:linear-gradient(135deg,#213875,#142452);border-color:#e5c158;transform:translateY(-1px);}
+.ef-btn:active:not(:disabled){transform:translateY(1px);}.ef-btn:disabled{opacity:.45;cursor:not-allowed;}
+.ef-btn-gold{background:linear-gradient(135deg,#ecc964,#a87e1e);color:#081024;border:1px solid #fff3bd;font-weight:900;}
+.ef-btn-gold:hover:not(:disabled){background:linear-gradient(135deg,#f7dc84,#c49629);box-shadow:0 0 20px rgba(229,193,88,.55);}
+.ef-btn-cyan{background:linear-gradient(135deg,#00b4d8,#0077b6);color:#fff;border:1px solid #90e0ef;font-weight:900;}
+.ef-btn-cyan:hover:not(:disabled){background:linear-gradient(135deg,#00d0f5,#0096c7);box-shadow:0 0 20px rgba(0,229,255,.5);}
+@keyframes cutIn{0%{opacity:0;transform:translate(-50%,-50%) scale(1.3) skewX(-12deg);}15%{opacity:1;transform:translate(-50%,-50%) scale(1) skewX(-12deg);}82%{opacity:1;transform:translate(-50%,-50%) scale(1.02) skewX(-12deg);}100%{opacity:0;transform:translate(-50%,-50%) scale(.92) skewX(-12deg);}}
+.cutin-banner{position:fixed;top:38%;left:50%;z-index:45;pointer-events:none;animation:cutIn 1.45s cubic-bezier(.16,1,.3,1) forwards;}
+@keyframes emotePop{0%{opacity:0;transform:translate(-50%,-10%) scale(.5);}20%{opacity:1;transform:translate(-50%,-55%) scale(1.1);}80%{opacity:1;transform:translate(-50%,-85%) scale(1);}100%{opacity:0;transform:translate(-50%,-115%) scale(.9);}}
+.emote-bubble{position:fixed;pointer-events:none;z-index:35;animation:emotePop 1.25s ease-out forwards;white-space:nowrap;}
+</style>
+</head>
+<body>
+<canvas id="game-canvas"></canvas>
+<div id="fx-layer" class="fixed inset-0 pointer-events-none z-35 overflow-hidden"></div>
+<div id="toast-container" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[70] pointer-events-none flex flex-col gap-2 items-center"></div>
+
+<!-- IN-GAME HUD -->
+<div id="hud-layer" class="fixed inset-0 pointer-events-none z-20 hidden flex-col justify-between p-2 sm:p-4">
+  <div class="flex items-start justify-between gap-2 w-full">
+    <div class="flex flex-col gap-1.5 pointer-events-auto">
+      <div class="ef-panel ef-skew rounded-lg px-3 py-1.5 sm:px-4 sm:py-2 flex items-center gap-2 sm:gap-4 border-l-4 border-l-[#e5c158]">
+        <div class="ef-unskew flex items-center gap-2 sm:gap-4">
+          <div class="flex items-center gap-1.5">
+            <span class="w-2.5 h-6 rounded-sm bg-gradient-to-b from-cyan-400 to-blue-600 shadow-[0_0_8px_#00e5ff]"></span>
+            <div class="flex flex-col">
+              <span id="hud-p1-label" class="text-[9px] sm:text-[10px] font-bold text-cyan-300 leading-none">蒼龍 (HOST)</span>
+              <span id="hud-p1-name" class="font-serif-jp text-xs sm:text-sm font-black leading-tight">藤原 成通</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 bg-black/50 px-2.5 py-1 rounded border border-white/15">
+            <span id="hud-score-p1" class="text-xl sm:text-3xl font-black text-cyan-300 tabular-nums leading-none">0</span>
+            <span class="text-white/40 font-bold text-sm">-</span>
+            <span id="hud-score-p2" class="text-xl sm:text-3xl font-black text-rose-400 tabular-nums leading-none">0</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <div class="flex flex-col items-end">
+              <span id="hud-p2-label" class="text-[9px] sm:text-[10px] font-bold text-rose-300 leading-none">朱雀 (CPU)</span>
+              <span id="hud-p2-name" class="font-serif-jp text-xs sm:text-sm font-black leading-tight">平 敦盛</span>
+            </div>
+            <span class="w-2.5 h-6 rounded-sm bg-gradient-to-b from-rose-400 to-red-600 shadow-[0_0_8px_#ff3b5c]"></span>
+          </div>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-1.5">
+        <div class="ef-panel rounded-md px-2.5 py-1 text-[10px] sm:text-xs flex items-center gap-1.5">
+          <span class="text-amber-300/80 font-bold">RALLY</span><span id="hud-rally" class="font-black tabular-nums">0</span>
+        </div>
+        <div id="hud-status-badge" class="hidden ef-panel rounded-md px-2.5 py-1 text-[10px] sm:text-xs font-black text-amber-300 border-amber-400/70 animate-pulse">MATCH POINT</div>
+        <div id="hud-ping-box" class="hidden ef-panel rounded-md px-2.5 py-1 text-[10px] sm:text-xs flex items-center gap-1.5">
+          <span id="hud-net-mode" class="px-1.5 py-0.5 rounded bg-cyan-500/25 text-cyan-200 font-black text-[9px]">RELAY</span>
+          <span id="hud-ping-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span id="hud-ping-val" class="font-bold tabular-nums text-emerald-300">-- ms</span>
+        </div>
+      </div>
+    </div>
+    <div class="flex flex-wrap justify-end gap-1.5 pointer-events-auto">
+      <button id="btn-camera" class="ef-btn rounded-lg px-2.5 py-1.5 text-[11px] sm:text-xs font-bold flex items-center gap-1.5"><span class="text-amber-300">CAM</span><span id="hud-cam-name" class="hidden sm:inline">ダイナミックワイド</span></button>
+      <button id="btn-sound" class="ef-btn rounded-lg px-2.5 py-1.5 text-[11px] sm:text-xs font-bold">🔊</button>
+      <button id="btn-guide-toggle" class="ef-btn rounded-lg px-2.5 py-1.5 text-[11px] sm:text-xs font-bold">操作</button>
+      <button id="btn-quit" class="ef-btn rounded-lg px-2.5 py-1.5 text-[11px] sm:text-xs font-bold text-rose-300">退出</button>
+    </div>
+  </div>
+
+  <div class="flex items-end justify-between gap-2 w-full">
+    <div class="flex flex-col gap-2 pointer-events-auto">
+      <div class="flex items-center gap-1.5">
+        <button data-emote="0" class="emote-btn ef-btn rounded-md px-2 py-1 text-[10px] sm:text-xs font-serif-jp font-bold text-amber-200">1:アリ！</button>
+        <button data-emote="1" class="emote-btn ef-btn rounded-md px-2 py-1 text-[10px] sm:text-xs font-serif-jp font-bold text-amber-200">2:ヤァ！</button>
+        <button data-emote="2" class="emote-btn ef-btn rounded-md px-2 py-1 text-[10px] sm:text-xs font-serif-jp font-bold text-amber-200">3:オゥ！</button>
+      </div>
+      <div class="ef-panel rounded-xl px-3 py-2 sm:px-4 sm:py-2.5 min-w-[205px] sm:min-w-[260px] border-b-2 border-b-[#e5c158]">
+        <div class="flex items-center justify-between gap-2 mb-1.5">
+          <div class="flex items-center gap-2"><span id="hud-my-dot" class="w-3 h-3 rounded-full bg-cyan-400"></span><span id="hud-my-name" class="font-serif-jp font-black text-sm sm:text-base">藤原 成通</span></div>
+          <div class="flex items-center gap-1"><span class="text-[9px] text-white/60 font-bold mr-0.5">TOUCH</span><span id="touch-dot-1" class="w-3 h-3 rounded-full border border-cyan-300/70"></span><span id="touch-dot-2" class="w-3 h-3 rounded-full border border-cyan-300/70"></span><span id="touch-dot-3" class="w-3 h-3 rounded-full border border-rose-400/80"></span></div>
+        </div>
+        <div class="flex items-center gap-2 mb-1"><span class="text-[9px] text-amber-300 font-bold w-11">POWER</span><div class="flex-1 h-2.5 bg-black/60 rounded-full overflow-hidden border border-white/15"><div id="hud-power-bar" class="h-full bg-gradient-to-r from-cyan-400 via-amber-400 to-rose-500" style="width:0%"></div></div></div>
+        <div class="flex items-center gap-2 mb-1"><span class="text-[9px] text-emerald-300 font-bold w-11">STAMINA</span><div class="flex-1 h-2 bg-black/50 rounded-full overflow-hidden border border-white/10"><div id="hud-stamina-bar" class="h-full bg-gradient-to-r from-emerald-400 to-teal-300" style="width:100%"></div></div></div>
+        <div class="flex items-center gap-2"><span class="text-[9px] text-fuchsia-300 font-bold w-11">剛蹴</span><div class="flex-1 h-2 bg-black/60 rounded-full overflow-hidden border border-fuchsia-400/30"><div id="hud-miyabi-bar" class="h-full bg-gradient-to-r from-purple-500 via-fuchsia-400 to-amber-300" style="width:40%"></div></div><span id="hud-miyabi-ready" class="text-[9px] font-black text-amber-300 opacity-0">READY</span></div>
+      </div>
+    </div>
+    <div id="controls-guide-panel" class="hidden sm:flex ef-panel rounded-xl px-3.5 py-2.5 text-[11px] text-white/85 flex-col gap-1 pointer-events-auto max-w-[260px]">
+      <div class="text-[10px] font-bold tracking-widest text-amber-300 border-b border-white/10 pb-1 mb-0.5">CONTROLS</div>
+      <div class="flex justify-between gap-4"><span class="text-white/55">移動・狙い</span><span class="font-bold">WASD / 矢印</span></div>
+      <div class="flex justify-between gap-4"><span class="text-white/55">蹴り / 返球</span><span class="font-bold text-cyan-300">Space / 左クリック</span></div>
+      <div class="flex justify-between gap-4"><span class="text-white/55">雅・剛蹴</span><span class="font-bold text-fuchsia-300">E / 右クリック</span></div>
+      <div class="flex justify-between gap-4"><span class="text-white/55">ダッシュ / ダイブ</span><span class="font-bold text-emerald-300">Shift / F・Q</span></div>
+      <div class="flex justify-between gap-4"><span class="text-white/55">カメラ / かけ声</span><span class="font-bold">C / 1・2・3</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- TITLE / LOBBY OVERLAY -->
+<div id="title-screen" class="fixed inset-0 z-40 flex items-center justify-center bg-gradient-to-b from-[#050a18]/75 via-[#0a132c]/65 to-[#050a18]/88 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto">
+  <div class="ef-panel rounded-2xl max-w-2xl w-full p-5 sm:p-7 border border-amber-400/40 relative overflow-hidden my-auto">
+    <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-cyan-400 via-[#e5c158] to-rose-500"></div>
+    <div class="text-center mb-5">
+      <p class="text-[10px] sm:text-xs tracking-[0.35em] text-cyan-300 font-bold mb-1">eFOOTBALL × HEIAN COURT 1VS1</p>
+      <h1 class="font-serif-jp text-3xl sm:text-5xl font-black tracking-wider text-transparent bg-clip-text bg-gradient-to-b from-amber-100 via-[#e5c158] to-amber-600 mb-1">雅・蹴鞠対戦</h1>
+      <p class="text-xs sm:text-sm text-white/75">3タッチ以内に相手陣へ蹴り返せ！5点先取（デュースあり）の1vs1蹴鞠バトル。</p>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+      <div class="bg-black/40 rounded-xl p-4 border border-amber-400/30 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between mb-2"><span class="font-serif-jp text-lg font-black text-amber-300">VS CPU</span><span class="text-[10px] px-2 py-0.5 rounded bg-amber-400/20 text-amber-200 font-bold">OFFLINE</span></div>
+          <p class="text-[11px] text-white/65 mb-3">平安の貴族AIと1vs1対戦。3段階の難易度を選択。</p>
+          <div class="grid grid-cols-3 gap-1.5 mb-4" id="cpu-diff-group">
+            <button data-diff="easy" class="diff-btn ef-btn rounded-lg py-1.5 text-[11px] font-bold">初級</button>
+            <button data-diff="normal" class="diff-btn ef-btn ef-btn-gold rounded-lg py-1.5 text-[11px] font-bold">中級</button>
+            <button data-diff="hard" class="diff-btn ef-btn rounded-lg py-1.5 text-[11px] font-bold">達人</button>
+          </div>
+        </div>
+        <button id="btn-start-cpu" class="w-full ef-btn ef-btn-gold rounded-xl py-2.5 text-sm font-black">CPU対戦を開始</button>
+      </div>
+
+      <div class="bg-black/40 rounded-xl p-4 border border-cyan-400/35 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between mb-2"><span class="font-serif-jp text-lg font-black text-cyan-300">ONLINE 1vs1</span><span id="lobby-net-badge" class="text-[10px] px-2 py-0.5 rounded bg-emerald-400/20 text-emerald-200 font-bold">WSS RELAY</span></div>
+          <p class="text-[11px] text-white/65 mb-2.5">通信方式を選んで友達とリアルタイム対戦！</p>
+          <div class="grid grid-cols-2 gap-1.5 mb-3">
+            <button id="btn-mode-relay" class="ef-btn ef-btn-cyan rounded-lg py-1.5 px-1.5 text-[10px] font-black leading-tight">⚡ 安定リレー<br><span class="text-[9px] opacity-85 font-normal">推奨・MQTT</span></button>
+            <button id="btn-mode-p2p" class="ef-btn rounded-lg py-1.5 px-1.5 text-[10px] font-bold leading-tight text-white/80">🔗 直接P2P<br><span class="text-[9px] opacity-75 font-normal">PeerJS</span></button>
+          </div>
+        </div>
+        <div class="flex flex-col gap-2">
+          <button id="btn-open-host" class="w-full ef-btn ef-btn-cyan rounded-xl py-2 text-xs sm:text-sm font-black">部屋を作成 (HOST)</button>
+          <div class="flex gap-1.5">
+            <input id="input-room-id" type="text" placeholder="ID または 招待URL貼付" class="flex-1 min-w-0 bg-black/60 border border-white/20 rounded-lg px-2.5 py-1.5 text-xs font-bold tracking-wider text-white placeholder-white/35 focus:outline-none focus:border-cyan-400">
+            <button id="btn-join-room" class="ef-btn rounded-lg px-3 py-1.5 text-xs font-black text-cyan-200 whitespace-nowrap">参加</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Host Waiting Box -->
+    <div id="host-waiting-box" class="hidden bg-cyan-950/50 border border-cyan-400/50 rounded-xl p-3.5 mb-3">
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-2.5">
+        <div>
+          <div id="host-waiting-subtitle" class="text-[10px] text-cyan-300 font-bold tracking-widest">対戦相手を待っています...</div>
+          <div class="flex items-center gap-2"><span class="text-xs text-white/70">ルームID:</span><span id="host-room-id-display" class="text-lg sm:text-xl font-black tracking-widest text-amber-300">E-0000</span></div>
+        </div>
+        <div class="flex flex-wrap gap-1.5">
+          <button id="btn-copy-id" class="ef-btn rounded-lg px-3 py-1.5 text-xs font-bold text-amber-200">IDコピー</button>
+          <button id="btn-copy-url" class="ef-btn ef-btn-cyan rounded-lg px-3 py-1.5 text-xs font-bold">招待URLコピー</button>
+          <button id="btn-cancel-host" class="ef-btn rounded-lg px-3 py-1.5 text-xs font-bold text-rose-300">キャンセル</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Online Diagnostic Panel -->
+    <div id="online-status-panel" class="hidden bg-black/55 rounded-xl p-3 mb-3 border border-cyan-400/35">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+        <span id="online-status-bar" class="text-xs font-bold text-cyan-200">接続準備中...</span>
+        <div class="flex items-center gap-1.5">
+          <button id="btn-switch-relay" class="hidden ef-btn ef-btn-cyan rounded-md px-2.5 py-1 text-[10px] font-black">⚡ 安定リレーへ切替</button>
+          <button id="btn-retry-online" class="hidden ef-btn ef-btn-gold rounded-md px-2.5 py-1 text-[10px] font-black">再試行</button>
+          <button id="btn-cancel-online" class="ef-btn rounded-md px-2.5 py-1 text-[10px] font-bold text-rose-300">キャンセル</button>
+        </div>
+      </div>
+      <div id="online-diag-log" class="text-[10px] font-mono text-white/70 max-h-20 overflow-y-auto space-y-0.5 leading-tight bg-black/40 rounded p-2 border border-white/10"></div>
+    </div>
+
+    <div class="text-[11px] text-white/65 bg-black/35 rounded-xl p-2.5 leading-relaxed border border-white/10">
+      <span class="text-amber-300 font-bold">ルール:</span> 自陣内<strong class="text-white">最大3タッチ</strong>以内に返球し、相手コートに落とせば1点（5点先取・4-4デュース）。四隅の式木バウンスも有効！<span class="text-fuchsia-300 font-bold">E/右クリック</span>で必殺「雅・剛蹴」、<span class="text-amber-300 font-bold">F/Q</span>でダイブ。
+    </div>
+  </div>
+</div>
+
+<!-- MATCH RESULT MODAL -->
+<div id="result-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-md p-4">
+  <div class="ef-panel rounded-2xl max-w-md w-full p-6 text-center border border-amber-400/50">
+    <p class="text-xs tracking-[0.3em] text-cyan-300 font-bold mb-1">FULL TIME</p>
+    <h2 id="res-title" class="font-serif-jp text-3xl sm:text-4xl font-black text-amber-300 mb-1.5">勝利！</h2>
+    <p id="res-subtitle" class="text-xs text-white/70 mb-4">蒼龍の雅、見事なり</p>
+    <div class="flex items-center justify-center gap-4 bg-black/50 rounded-xl py-3 px-6 mb-4 border border-white/15">
+      <div><div class="text-[10px] text-cyan-300 font-bold">蒼龍</div><div id="res-score-p1" class="text-4xl font-black text-cyan-300 tabular-nums">5</div></div>
+      <span class="text-2xl font-black text-white/30">-</span>
+      <div><div class="text-[10px] text-rose-400 font-bold">朱雀</div><div id="res-score-p2" class="text-4xl font-black text-rose-400 tabular-nums">3</div></div>
+    </div>
+    <div class="grid grid-cols-3 gap-2 mb-5">
+      <div class="bg-black/40 rounded-lg p-2 border border-white/10"><div class="text-[9px] text-amber-300/80 font-bold">最大ラリー</div><div id="res-max-rally" class="text-lg font-black tabular-nums">0</div></div>
+      <div class="bg-black/40 rounded-lg p-2 border border-white/10"><div class="text-[9px] text-fuchsia-300/80 font-bold">剛蹴回数</div><div id="res-drives" class="text-lg font-black text-fuchsia-300 tabular-nums">0</div></div>
+      <div class="bg-black/40 rounded-lg p-2 border border-white/10"><div class="text-[9px] text-cyan-300/80 font-bold">総得点</div><div id="res-total-pts" class="text-lg font-black text-cyan-300 tabular-nums">0</div></div>
+    </div>
+    <div id="rematch-status" class="hidden text-xs font-bold text-cyan-300 mb-3 animate-pulse">相手の再戦承認を待っています...</div>
+    <div class="flex gap-3">
+      <button id="btn-rematch" class="flex-1 ef-btn ef-btn-gold rounded-xl py-2.5 font-black text-sm">再戦 (REMATCH)</button>
+      <button id="btn-res-lobby" class="flex-1 ef-btn rounded-xl py-2.5 font-bold text-sm">ロビーへ戻る</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// =========================================================================
+// 1. PROCEDURAL AUDIO ENGINE (Web Audio API)
+// =========================================================================
+class SoundEngine {
+  constructor() { this.ctx = null; this.muted = false; }
+  init() {
+    if (!this.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) this.ctx = new AC();
+    }
+    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+  }
+  toggleMute() { this.muted = !this.muted; return this.muted; }
+  playKick(p = 0.5) {
+    if (this.muted || !this.ctx) return;
+    const t = this.ctx.currentTime, o = this.ctx.createOscillator(), g = this.ctx.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime((170 + p * 60) * 1.45, t);
+    o.frequency.exponentialRampToValueAtTime((170 + p * 60) * 0.52, t + 0.11);
+    g.gain.setValueAtTime(0.4, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+    o.connect(g); g.connect(this.ctx.destination); o.start(t); o.stop(t + 0.15);
+  }
+  playDrive() {
+    if (this.muted || !this.ctx) return;
+    const t = this.ctx.currentTime, o = this.ctx.createOscillator(), g = this.ctx.createGain();
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(240, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.28);
+    g.gain.setValueAtTime(0.35, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+    o.connect(g); g.connect(this.ctx.destination); o.start(t); o.stop(t + 0.32);
+    [587.33, 880, 1174.66, 1318.51].forEach((f, i) => {
+      const ko = this.ctx.createOscillator(), kg = this.ctx.createGain();
+      ko.type = 'triangle'; ko.frequency.setValueAtTime(f, t + i * 0.035);
+      kg.gain.setValueAtTime(0.18, t + i * 0.035); kg.gain.exponentialRampToValueAtTime(0.001, t + i * 0.035 + 0.42);
+      ko.connect(kg); kg.connect(this.ctx.destination); ko.start(t + i * 0.035); ko.stop(t + i * 0.035 + 0.44);
+    });
+  }
+  playHyoshigi() {
+    if (this.muted || !this.ctx) return;
+    const t = this.ctx.currentTime;
+    [1880, 2760].forEach((f, i) => {
+      const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+      o.type = 'triangle'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 0.92, t + 0.13);
+      g.gain.setValueAtTime(i ? 0.16 : 0.28, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+      o.connect(g); g.connect(this.ctx.destination); o.start(t); o.stop(t + 0.16);
+    });
+  }
+  playPoint() {
+    if (this.muted || !this.ctx) return;
+    const t = this.ctx.currentTime, o = this.ctx.createOscillator(), g = this.ctx.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(320, t); o.frequency.exponentialRampToValueAtTime(140, t + 0.18);
+    g.gain.setValueAtTime(0.38, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+    o.connect(g); g.connect(this.ctx.destination); o.start(t); o.stop(t + 0.24);
+  }
+  playEmote(idx) {
+    if (this.muted || !this.ctx) return;
+    const t = this.ctx.currentTime, freqs = [587.33, 659.25, 880], o = this.ctx.createOscillator(), g = this.ctx.createGain();
+    o.type = 'triangle'; o.frequency.setValueAtTime(freqs[idx % 3], t);
+    o.frequency.exponentialRampToValueAtTime(freqs[idx % 3] * 1.12, t + 0.16);
+    g.gain.setValueAtTime(0.22, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+    o.connect(g); g.connect(this.ctx.destination); o.start(t); o.stop(t + 0.24);
+  }
+  playTreeBounce() {
+    if (this.muted || !this.ctx) return;
+    const t = this.ctx.currentTime, o = this.ctx.createOscillator(), g = this.ctx.createGain();
+    o.type = 'triangle'; o.frequency.setValueAtTime(520, t); o.frequency.exponentialRampToValueAtTime(220, t + 0.1);
+    g.gain.setValueAtTime(0.18, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
+    o.connect(g); g.connect(this.ctx.destination); o.start(t); o.stop(t + 0.12);
+  }
+  playDive() {
+    if (this.muted || !this.ctx) return;
+    const t = this.ctx.currentTime, o = this.ctx.createOscillator(), g = this.ctx.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(240, t); o.frequency.exponentialRampToValueAtTime(85, t + 0.18);
+    g.gain.setValueAtTime(0.24, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+    o.connect(g); g.connect(this.ctx.destination); o.start(t); o.stop(t + 0.22);
+  }
+}
+
+// =========================================================================
+// 2. PROCEDURAL TEXTURES
+// =========================================================================
+function createMariTexture() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#f0e6d2'; ctx.fillRect(0, 0, 512, 256);
+  for (let i = 0; i < 1800; i++) {
+    ctx.fillStyle = Math.random() > 0.5 ? 'rgba(170,150,120,0.12)' : 'rgba(255,255,255,0.14)';
+    ctx.fillRect(Math.random() * 512, Math.random() * 256, 2, 2);
+  }
+  ctx.fillStyle = '#d4c19e'; ctx.fillRect(0, 110, 512, 36);
+  ctx.strokeStyle = '#8c6d46'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(0, 110); ctx.lineTo(512, 110); ctx.moveTo(0, 146); ctx.lineTo(512, 146); ctx.stroke();
+  ctx.lineWidth = 2;
+  for (let x = 8; x < 512; x += 16) { ctx.beginPath(); ctx.moveTo(x, 114); ctx.lineTo(x + 7, 142); ctx.stroke(); }
+  ctx.fillStyle = 'rgba(229,193,88,0.5)'; ctx.fillRect(0, 104, 512, 4); ctx.fillRect(0, 148, 512, 4);
+  const tex = new THREE.CanvasTexture(c); tex.wrapS = THREE.RepeatWrapping; return tex;
+}
+function createWhiteSandTexture() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#ded7c8'; ctx.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 6000; i++) {
+    const v = 198 + Math.floor(Math.random() * 42);
+    ctx.fillStyle = `rgb(${v},${v - 5},${v - 13})`; ctx.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
+  }
+  ctx.strokeStyle = 'rgba(155,145,130,0.16)'; ctx.lineWidth = 2;
+  for (let y = 0; y < 512; y += 16) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(512, y); ctx.stroke(); }
+  const tex = new THREE.CanvasTexture(c); tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(5, 7); return tex;
+}
+
+// =========================================================================
+// 3. CONSTANTS, GLOBALS & STATE
+// =========================================================================
+const COURT_HALF_X = 7.0, COURT_HALF_Z = 10.0, BALL_RADIUS = 0.25, GRAVITY = 15.2, AIR_DRAG = 0.06, WIN_SCORE = 5;
+const EMOTE_TEXTS = ['アリ！', 'ヤァ！', 'オゥ！'];
+const CAMERA_MODES = ['ダイナミックワイド', 'ブロードキャスト', 'プレイヤー後方'];
+
+const sound = new SoundEngine();
+let scene, camera, renderer;
+let clock = new THREE.Clock();
+let ballMesh, ballShadow, trailLine, trailPoints = [];
+let dropZoneOuter, dropZoneInner, activeRingGroup, powerArcMesh, sakuraPetals;
+let players = [], trees = [], burstParticles = [];
+let hitstopTimer = 0, shakeIntensity = 0;
+
+const keys = {};
+let mouseCharging = false, chargeStart = 0, chargePower = 0;
+
+const MQTT_BROKERS = [
+  { code: 'E', name: 'EMQX', url: 'wss://broker.emqx.io:8084/mqtt' },
+  { code: 'H', name: 'HiveMQ', url: 'wss://broker.hivemq.com:8884/mqtt' },
+  { code: 'M', name: 'Mosquitto', url: 'wss://test.mosquitto.org:8081' }
+];
+const PEER_CONFIG = {
+  config: {
+    iceServers: [
+      { urls: 'stun:stun.l.google.com:19302' },
+      { urls: 'stun:stun1.l.google.com:19302' },
+      { urls: 'stun:stun.cloudflare.com:3478' }
+    ]
+  }
+};
+
+const net = {
+  transport: 'relay', // 'relay' | 'p2p'
+  role: 'offline',    // 'offline' | 'host' | 'guest'
+  connected: false,
+  roomId: '',
+  brokerIdx: 0,
+  mqttClient: null,
+  topicBase: '',
+  peer: null,
+  conn: null,
+  pingMs: 0,
+  lastPingSent: 0,
+  lastMsgReceived: 0,
+  lastSnapshotTime: 0,
+  lastGuestInputTime: 0,
+  connectTimer: null,
+  joinRetryTimer: null,
+  rematchReqLocal: false,
+  rematchReqRemote: false,
+  remoteInput: { mx: 0, mz: 0, dash: false }
+};
+
+const state = {
+  phase: 'menu', // 'menu' | 'serve_wait' | 'playing' | 'point_pause' | 'gameover'
+  mode: 'cpu',   // 'cpu' | 'online'
+  cpuDiff: 'normal',
+  camIdx: 0,
+  score: [0, 0],
+  rally: 0,
+  maxRally: 0,
+  driveCount: 0,
+  serverIdx: 0,
+  sideTouches: [0, 0],
+  lastTouchIdx: 0,
+  pointPauseTimer: 0,
+  serveWaitTimer: 0
+};
+
+const ball = {
+  pos: new THREE.Vector3(0, 2.2, 5),
+  vel: new THREE.Vector3(0, 0, 0),
+  spin: new THREE.Vector3(0, 0, 0),
+  isDrive: false,
+  driveCurveX: 0
+};
+
+const $ = id => document.getElementById(id);
+
+function showToast(msg, color = 'border-amber-400/70 text-amber-100') {
+  const el = document.createElement('div');
+  el.className = `ef-panel rounded-lg px-4 py-2 text-xs font-bold border ${color}`;
+  el.textContent = msg;
+  $('toast-container').appendChild(el);
+  setTimeout(() => el.remove(), 2600);
+}
+
+function showCutIn(title, sub, colorClass = 'text-amber-300') {
+  const el = document.createElement('div');
+  el.className = 'cutin-banner ef-panel rounded-xl px-7 py-3 border-2 border-amber-400/80 text-center shadow-2xl';
+  el.innerHTML = `<div class="ef-unskew"><div class="font-serif-jp text-2xl sm:text-4xl font-black ${colorClass} tracking-wider">${title}</div><div class="text-[11px] sm:text-xs font-bold text-white/85 mt-0.5">${sub}</div></div>`;
+  $('fx-layer').appendChild(el);
+  setTimeout(() => el.remove(), 1500);
+}
+
+function showEmoteBubble(pIdx, emoteIdx) {
+  const p = players[pIdx];
+  if (!p || !camera) return;
+  const v = p.pos.clone().add(new THREE.Vector3(0, 2.35, 0)).project(camera);
+  const x = (v.x * 0.5 + 0.5) * window.innerWidth;
+  const y = (-v.y * 0.5 + 0.5) * window.innerHeight;
+  const el = document.createElement('div');
+  el.className = `emote-bubble ef-panel rounded-full px-3.5 py-1 text-sm font-serif-jp font-black ${pIdx === 0 ? 'text-cyan-300 border-cyan-400' : 'text-rose-300 border-rose-400'}`;
+  el.style.left = `${Math.max(60, Math.min(window.innerWidth - 60, x))}px`;
+  el.style.top = `${Math.max(60, Math.min(window.innerHeight - 60, y))}px`;
+  el.textContent = EMOTE_TEXTS[emoteIdx % 3];
+  $('fx-layer').appendChild(el);
+  sound.playEmote(emoteIdx);
+  setTimeout(() => el.remove(), 1300);
+}
+
+function copyText(text, label) {
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); showToast(`${label}をコピーしました！`); }
+  catch (e) { showToast('コピーに失敗しました', 'border-rose-400 text-rose-200'); }
+  document.body.removeChild(ta);
+}
+
+// =========================================================================
+// 4. THREE.JS SCENE & ENTITIES
+// =========================================================================
+function initThree() {
+  const canvas = $('game-canvas');
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x091229);
+  scene.fog = new THREE.FogExp2(0x0c1733, 0.014);
+
+  camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 160);
+  camera.position.set(0, 11, 18);
+
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  // Lighting
+  scene.add(new THREE.HemisphereLight(0xdbeafe, 0x2c241b, 0.72));
+  const sun = new THREE.DirectionalLight(0xfff1d6, 1.15);
+  sun.position.set(14, 24, 12);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.camera.near = 2; sun.shadow.camera.far = 65;
+  sun.shadow.camera.left = -16; sun.shadow.camera.right = 16;
+  sun.shadow.camera.top = 18; sun.shadow.camera.bottom = -18;
+  scene.add(sun);
+
+  // Outer ground & White sand court
+  const outer = new THREE.Mesh(new THREE.PlaneGeometry(90, 90), new THREE.MeshStandardMaterial({ color: 0x16241a, roughness: 0.95 }));
+  outer.rotation.x = -Math.PI / 2; outer.position.y = -0.05; outer.receiveShadow = true; scene.add(outer);
+
+  const sandMat = new THREE.MeshStandardMaterial({ map: createWhiteSandTexture(), roughness: 0.9, metalness: 0.05 });
+  const court = new THREE.Mesh(new THREE.PlaneGeometry(COURT_HALF_X * 2, COURT_HALF_Z * 2), sandMat);
+  court.rotation.x = -Math.PI / 2; court.receiveShadow = true; scene.add(court);
+
+  // Court Border & Center Barrier Line (Z=0)
+  const addLine = (w, h, x, z, col, op = 0.85) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: op }));
+    m.rotation.x = -Math.PI / 2; m.position.set(x, 0.015, z); scene.add(m);
+  };
+  addLine(COURT_HALF_X * 2 + 0.2, 0.14, 0, COURT_HALF_Z, 0x00e5ff, 0.8);
+  addLine(COURT_HALF_X * 2 + 0.2, 0.14, 0, -COURT_HALF_Z, 0xff3b5c, 0.8);
+  addLine(0.14, COURT_HALF_Z * 2, -COURT_HALF_X, 0, 0xe5c158, 0.7);
+  addLine(0.14, COURT_HALF_Z * 2, COURT_HALF_X, 0, 0xe5c158, 0.7);
+  addLine(COURT_HALF_X * 2, 0.22, 0, 0, 0xe5c158, 0.95);
+
+  // Low Shimenawa-style glowing barrier beam at Z=0
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, COURT_HALF_X * 2, 8), new THREE.MeshBasicMaterial({ color: 0xf7dc84, transparent: true, opacity: 0.65 }));
+  beam.rotation.z = Math.PI / 2; beam.position.set(0, 0.45, 0); scene.add(beam);
+
+  // Four Ceremonial Trees (桜・柳・楓・松)
+  const treeSpecs = [
+    { x: COURT_HALF_X - 0.6, z: COURT_HALF_Z - 0.6, col: 0xffb7c5, r: 2.0 }, // 桜
+    { x: -COURT_HALF_X + 0.6, z: COURT_HALF_Z - 0.6, col: 0x76c893, r: 1.9 }, // 柳
+    { x: -COURT_HALF_X + 0.6, z: -COURT_HALF_Z + 0.6, col: 0xe76f51, r: 2.0 }, // 楓
+    { x: COURT_HALF_X - 0.6, z: -COURT_HALF_Z + 0.6, col: 0x2d6a4f, r: 2.1 }  // 松
+  ];
+  trees = [];
+  treeSpecs.forEach(sp => {
+    const grp = new THREE.Group();
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.36, 3.6, 8), new THREE.MeshStandardMaterial({ color: 0x4a3525, roughness: 0.9 }));
+    trunk.position.y = 1.8; trunk.castShadow = true; grp.add(trunk);
+    const canopy = new THREE.Mesh(new THREE.DodecahedronGeometry(sp.r, 1), new THREE.MeshStandardMaterial({ color: sp.col, roughness: 0.75 }));
+    canopy.position.y = 4.2; canopy.castShadow = true; grp.add(canopy);
+    grp.position.set(sp.x, 0, sp.z);
+    scene.add(grp);
+    trees.push({ x: sp.x, y: 4.2, z: sp.z, r: sp.r });
+  });
+
+  // Sakura Petals Particle System
+  const pCount = 160, pGeo = new THREE.BufferGeometry(), pPos = new Float32Array(pCount * 3);
+  for (let i = 0; i < pCount; i++) {
+    pPos[i * 3] = (Math.random() - 0.5) * 26;
+    pPos[i * 3 + 1] = Math.random() * 12 + 1;
+    pPos[i * 3 + 2] = (Math.random() - 0.5) * 28;
+  }
+  pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+  sakuraPetals = new THREE.Points(pGeo, new THREE.PointsMaterial({ color: 0xffc8d6, size: 0.16, transparent: true, opacity: 0.78 }));
+  scene.add(sakuraPetals);
+
+  // Ball, Shadow & Trail
+  ballMesh = new THREE.Mesh(new THREE.SphereGeometry(BALL_RADIUS, 24, 24), new THREE.MeshStandardMaterial({ map: createMariTexture(), roughness: 0.55, metalness: 0.08 }));
+  ballMesh.castShadow = true; scene.add(ballMesh);
+
+  ballShadow = new THREE.Mesh(new THREE.CircleGeometry(0.32, 20), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.42 }));
+  ballShadow.rotation.x = -Math.PI / 2; ballShadow.position.y = 0.02; scene.add(ballShadow);
+
+  const trailGeo = new THREE.BufferGeometry();
+  trailGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(26 * 3), 3));
+  trailLine = new THREE.Line(trailGeo, new THREE.LineBasicMaterial({ color: 0xe5c158, transparent: true, opacity: 0.75 }));
+  scene.add(trailLine);
+
+  // Landing Prediction Rings
+  dropZoneOuter = new THREE.Mesh(new THREE.RingGeometry(0.45, 0.58, 28), new THREE.MeshBasicMaterial({ color: 0x00e5ff, side: THREE.DoubleSide, transparent: true, opacity: 0.85 }));
+  dropZoneOuter.rotation.x = -Math.PI / 2; dropZoneOuter.position.y = 0.03; scene.add(dropZoneOuter);
+  dropZoneInner = new THREE.Mesh(new THREE.CircleGeometry(0.42, 24), new THREE.MeshBasicMaterial({ color: 0x00e5ff, transparent: true, opacity: 0.22 }));
+  dropZoneInner.rotation.x = -Math.PI / 2; dropZoneInner.position.y = 0.025; scene.add(dropZoneInner);
+
+  // Active Player Ring + Aim Arrow + Power Arc
+  activeRingGroup = new THREE.Group();
+  const baseRing = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.74, 32), new THREE.MeshBasicMaterial({ color: 0x00e5ff, side: THREE.DoubleSide, transparent: true, opacity: 0.9 }));
+  baseRing.rotation.x = -Math.PI / 2; activeRingGroup.add(baseRing);
+  const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.45, 4), new THREE.MeshBasicMaterial({ color: 0xe5c158 }));
+  arrow.rotation.x = Math.PI / 2; arrow.position.set(0, 0.06, 0.95); activeRingGroup.add(arrow);
+  powerArcMesh = new THREE.Mesh(new THREE.RingGeometry(0.78, 0.94, 24, 1, 0, Math.PI * 2), new THREE.MeshBasicMaterial({ color: 0xf59e0b, side: THREE.DoubleSide, transparent: true, opacity: 0.85 }));
+  powerArcMesh.rotation.x = -Math.PI / 2; powerArcMesh.scale.set(0.01, 0.01, 1); activeRingGroup.add(powerArcMesh);
+  activeRingGroup.position.y = 0.04; scene.add(activeRingGroup);
+
+  // Players (0: 蒼龍 HOST/South Z>0, 1: 朱雀 GUEST/CPU/North Z<0)
+  players = [
+    createPlayerEntity(0, '藤原 成通', 0x0284c7, 0x00e5ff, 5.5),
+    createPlayerEntity(1, '平 敦盛', 0xe11d48, 0xff3b5c, -5.5)
+  ];
+}
+
+function createPlayerEntity(idx, name, robeColor, accentColor, startZ) {
+  const grp = new THREE.Group();
+  const robe = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.48, 1.15, 10), new THREE.MeshStandardMaterial({ color: robeColor, roughness: 0.7 }));
+  robe.position.y = 0.65; robe.castShadow = true; grp.add(robe);
+  const sash = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.36, 0.16, 10), new THREE.MeshStandardMaterial({ color: 0xe5c158, roughness: 0.4 }));
+  sash.position.y = 0.72; grp.add(sash);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 14), new THREE.MeshStandardMaterial({ color: 0xf6d5b8, roughness: 0.6 }));
+  head.position.y = 1.42; head.castShadow = true; grp.add(head);
+  const eboshi = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.44, 8), new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.4 }));
+  eboshi.position.y = 1.75; eboshi.rotation.x = -0.18; grp.add(eboshi);
+  const footRing = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.58, 24), new THREE.MeshBasicMaterial({ color: accentColor, side: THREE.DoubleSide, transparent: true, opacity: 0.55 }));
+  footRing.rotation.x = -Math.PI / 2; footRing.position.y = 0.02; grp.add(footRing);
+
+  grp.position.set(0, 0, startZ);
+  scene.add(grp);
+  return {
+    idx, name, mesh: grp, pos: grp.position,
+    vel: new THREE.Vector3(), facing: idx === 0 ? Math.PI : 0,
+    stamina: 100, miyabi: 40, kickCd: 0, diveTimer: 0, diveDir: new THREE.Vector3()
+  };
+}
+
+function spawnBurst(pos, color = 0xe5c158, count = 14) {
+  for (let i = 0; i < count; i++) {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(0.07, 6, 6), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 1 }));
+    m.position.copy(pos);
+    scene.add(m);
+    burstParticles.push({
+      mesh: m,
+      vel: new THREE.Vector3((Math.random() - 0.5) * 6, Math.random() * 5 + 1.5, (Math.random() - 0.5) * 6),
+      life: 0.45 + Math.random() * 0.25
+    });
+  }
+}
+
+// =========================================================================
+// 5. GAMEPLAY LOGIC (SERVE, KICK, DRIVE, DIVE, PHYSICS, AI)
+// =========================================================================
+function myPlayerIdx() { return (state.mode === 'online' && net.role === 'guest') ? 1 : 0; }
+
+function startMatch(mode) {
+  sound.init();
+  state.mode = mode;
+  state.score = [0, 0];
+  state.rally = 0; state.maxRally = 0; state.driveCount = 0;
+  state.serverIdx = 0;
+  players[0].miyabi = 40; players[1].miyabi = 40;
+  players[0].stamina = 100; players[1].stamina = 100;
+
+  $('title-screen').classList.add('hidden');
+  $('result-modal').classList.add('hidden');
+  $('result-modal').classList.remove('flex');
+  $('hud-layer').classList.remove('hidden');
+  $('hud-layer').classList.add('flex');
+
+  const isOnline = mode === 'online';
+  $('hud-p1-label').textContent = isOnline ? (net.role === 'host' ? '蒼龍 (YOU)' : '蒼龍 (HOST)') : '蒼龍 (YOU)';
+  $('hud-p2-label').textContent = isOnline ? (net.role === 'guest' ? '朱雀 (YOU)' : '朱雀 (GUEST)') : `朱雀 (CPU:${state.cpuDiff.toUpperCase()})`;
+  const me = myPlayerIdx();
+  $('hud-my-name').textContent = players[me].name;
+  $('hud-my-dot').className = `w-3 h-3 rounded-full ${me === 0 ? 'bg-cyan-400' : 'bg-rose-400'}`;
+  $('hud-ping-box').classList.toggle('hidden', !isOnline);
+  $('hud-net-mode').textContent = net.transport === 'relay' ? 'RELAY' : 'P2P';
+
+  resetForServe(0);
+  updateHUD();
+  sound.playHyoshigi();
+  showCutIn('試合開始', '3タッチ以内に相手陣へ返球せよ！');
+}
+
+function resetForServe(serverIdx) {
+  state.serverIdx = serverIdx;
+  state.sideTouches = [0, 0];
+  state.rally = 0;
+  state.lastTouchIdx = serverIdx;
+  players[0].pos.set(0, 0, 5.8); players[0].facing = Math.PI; players[0].diveTimer = 0;
+  players[1].pos.set(0, 0, -5.8); players[1].facing = 0; players[1].diveTimer = 0;
+
+  const sz = serverIdx === 0 ? 5.1 : -5.1;
+  ball.pos.set(0, 2.6, sz);
+  ball.vel.set(0, 2.2, 0);
+  ball.spin.set(0, 0, 0);
+  ball.isDrive = false; ball.driveCurveX = 0;
+  trailPoints = [];
+  state.phase = 'serve_wait';
+  state.serveWaitTimer = 0.65;
+}
+
+function performKick(pIdx, power, isDrive, aimX, aimZ) {
+  const p = players[pIdx];
+  if (p.kickCd > 0) return false;
+  const distXZ = Math.hypot(ball.pos.x - p.pos.x, ball.pos.z - p.pos.z);
+  const reach = p.diveTimer > 0 ? 2.65 : 2.15;
+  if (distXZ > reach || ball.pos.y > 3.2) return false;
+
+  if (isDrive && p.miyabi < 100) isDrive = false;
+
+  p.kickCd = 0.24;
+  // Determine whether ball is in player's own side
+  const inOwnSide = (pIdx === 0 && ball.pos.z >= 0) || (pIdx === 1 && ball.pos.z <= 0);
+  if (inOwnSide) {
+    state.sideTouches[pIdx]++;
+    state.sideTouches[1 - pIdx] = 0;
+    if (state.sideTouches[pIdx] > 3) {
+      awardPoint(1 - pIdx, '4タッチ反則！');
+      return true;
+    }
+  }
+
+  state.lastTouchIdx = pIdx;
+  state.rally++;
+  if (state.rally > state.maxRally) state.maxRally = state.rally;
+
+  const forwardZ = pIdx === 0 ? -1 : 1;
+  const clampedP = Math.max(0.25, Math.min(1, power));
+
+  // If 3rd touch or strong kick -> send to opponent court; light kick on 1st/2nd touch -> lift/set
+  const isSet = !isDrive && state.sideTouches[pIdx] < 3 && clampedP < 0.35 && Math.abs(aimZ) < 0.25;
+  if (isDrive) {
+    p.miyabi = 0;
+    state.driveCount++;
+    const targetX = THREE.MathUtils.clamp(p.pos.x + aimX * 5.2, -COURT_HALF_X + 1.1, COURT_HALF_X - 1.1);
+    const targetZ = forwardZ * (5.2 + clampedP * 3.4);
+    const flightT = 0.92;
+    ball.vel.set((targetX - ball.pos.x) / flightT, (0.5 * GRAVITY * flightT * flightT - ball.pos.y) / flightT + 0.5, (targetZ - ball.pos.z) / flightT);
+    ball.isDrive = true;
+    ball.driveCurveX = (aimX !== 0 ? Math.sign(aimX) : (pIdx === 0 ? 1 : -1)) * 6.5;
+    ball.spin.set(12, 0, -ball.driveCurveX * 2);
+    hitstopTimer = 0.085;
+    shakeIntensity = 0.42;
+    sound.playDrive();
+    spawnBurst(ball.pos, 0xd946ef, 22);
+    showCutIn('雅・剛蹴', 'MIYABI DRIVE!!', 'text-fuchsia-300');
+  } else if (isSet) {
+    ball.vel.set(aimX * 2.5, 7.8, aimZ * 2.5);
+    ball.isDrive = false; ball.driveCurveX = 0;
+    p.miyabi = Math.min(100, p.miyabi + 14);
+    sound.playKick(0.3);
+    spawnBurst(ball.pos, 0x00e5ff, 8);
+  } else {
+    const targetX = THREE.MathUtils.clamp(p.pos.x + aimX * 6.2, -COURT_HALF_X + 0.8, COURT_HALF_X - 0.8);
+    const targetZ = forwardZ * (3.2 + clampedP * 5.6);
+    const flightT = 1.15 + (1 - clampedP) * 0.45;
+    ball.vel.set((targetX - ball.pos.x) / flightT, (0.5 * GRAVITY * flightT * flightT - ball.pos.y) / flightT + 0.35, (targetZ - ball.pos.z) / flightT);
+    ball.isDrive = false; ball.driveCurveX = 0;
+    ball.spin.set(forwardZ * 6, 0, -aimX * 4);
+    p.miyabi = Math.min(100, p.miyabi + 18);
+    sound.playKick(clampedP);
+    spawnBurst(ball.pos, 0xe5c158, 10);
+  }
+
+  if (state.phase === 'serve_wait') state.phase = 'playing';
+  if (state.mode === 'online' && net.role === 'host') sendNet({ type: 'fx', kind: isDrive ? 'drive' : 'kick', pIdx, pos: [ball.pos.x, ball.pos.y, ball.pos.z] });
+  updateHUD();
+  return true;
+}
+
+function performDive(pIdx, mx, mz) {
+  const p = players[pIdx];
+  if (p.diveTimer > 0 || p.stamina < 25) return;
+  p.stamina = Math.max(0, p.stamina - 28);
+  p.diveTimer = 0.36;
+  const len = Math.hypot(mx, mz);
+  if (len > 0.1) p.diveDir.set(mx / len, 0, mz / len);
+  else {
+    const dx = ball.pos.x - p.pos.x, dz = ball.pos.z - p.pos.z, d = Math.hypot(dx, dz) || 1;
+    p.diveDir.set(dx / d, 0, dz / d);
+  }
+  sound.playDive();
+  // Auto-save kick if close to ball
+  if (Math.hypot(ball.pos.x - p.pos.x, ball.pos.z - p.pos.z) < 2.6 && ball.pos.y < 2.2) {
+    performKick(pIdx, 0.45, false, 0, 0);
+  }
+}
+
+function awardPoint(winnerIdx, reason) {
+  if (state.phase === 'point_pause' || state.phase === 'gameover') return;
+  state.score[winnerIdx]++;
+  state.phase = 'point_pause';
+  state.pointPauseTimer = 1.65;
+  state.serverIdx = winnerIdx;
+  sound.playPoint();
+  const wName = winnerIdx === 0 ? '蒼龍 得点！' : '朱雀 得点！';
+  showCutIn(wName, reason, winnerIdx === 0 ? 'text-cyan-300' : 'text-rose-400');
+
+  const s0 = state.score[0], s1 = state.score[1];
+  const isOver = (s0 >= WIN_SCORE || s1 >= WIN_SCORE) && Math.abs(s0 - s1) >= 2;
+  if (isOver) {
+    state.phase = 'gameover';
+    setTimeout(() => showResultModal(winnerIdx), 1100);
+  }
+  if (state.mode === 'online' && net.role === 'host') {
+    sendNet({ type: 'point', winnerIdx, reason, score: state.score, isOver });
+  }
+  updateHUD();
+}
+
+function showResultModal(winnerIdx) {
+  const me = myPlayerIdx(), win = winnerIdx === me;
+  $('res-title').textContent = win ? '勝利！' : '惜敗…';
+  $('res-title').className = `font-serif-jp text-3xl sm:text-4xl font-black mb-1.5 ${win ? 'text-amber-300' : 'text-rose-400'}`;
+  $('res-subtitle').textContent = winnerIdx === 0 ? '蒼龍の雅、見事なり' : '朱雀の舞、天晴れなり';
+  $('res-score-p1').textContent = state.score[0];
+  $('res-score-p2').textContent = state.score[1];
+  $('res-max-rally').textContent = state.maxRally;
+  $('res-drives').textContent = state.driveCount;
+  $('res-total-pts').textContent = state.score[0] + state.score[1];
+  $('rematch-status').classList.add('hidden');
+  net.rematchReqLocal = false; net.rematchReqRemote = false;
+  $('result-modal').classList.remove('hidden');
+  $('result-modal').classList.add('flex');
+  sound.playHyoshigi();
+}
+
+function predictLanding() {
+  let px = ball.pos.x, py = ball.pos.y, pz = ball.pos.z;
+  let vx = ball.vel.x, vy = ball.vel.y, vz = ball.vel.z;
+  for (let i = 0; i < 120; i++) {
+    const dt = 0.03;
+    if (ball.isDrive) vx += ball.driveCurveX * dt;
+    vy -= GRAVITY * dt;
+    px += vx * dt; py += vy * dt; pz += vz * dt;
+    if (py <= BALL_RADIUS) return { x: px, z: pz };
+  }
+  return { x: px, z: pz };
+}
+
+function updatePlayerPhysics(p, mx, mz, dash, dt) {
+  if (p.kickCd > 0) p.kickCd -= dt;
+  const speed = p.diveTimer > 0 ? 11.5 : (dash && p.stamina > 5 ? 8.2 : 5.6);
+  if (p.diveTimer > 0) {
+    p.diveTimer -= dt;
+    p.pos.x += p.diveDir.x * speed * dt;
+    p.pos.z += p.diveDir.z * speed * dt;
+    p.mesh.rotation.x = 0.65;
+  } else {
+    p.mesh.rotation.x = 0;
+    const len = Math.hypot(mx, mz);
+    if (len > 0.05) {
+      const nx = mx / len, nz = mz / len;
+      p.pos.x += nx * speed * dt;
+      p.pos.z += nz * speed * dt;
+      p.facing = Math.atan2(nx, nz);
+      if (dash) p.stamina = Math.max(0, p.stamina - 32 * dt);
+    }
+    if (!dash || len <= 0.05) p.stamina = Math.min(100, p.stamina + 22 * dt);
+  }
+  // Clamp to own court half
+  p.pos.x = THREE.MathUtils.clamp(p.pos.x, -COURT_HALF_X + 0.5, COURT_HALF_X - 0.5);
+  if (p.idx === 0) p.pos.z = THREE.MathUtils.clamp(p.pos.z, 0.65, COURT_HALF_Z - 0.4);
+  else p.pos.z = THREE.MathUtils.clamp(p.pos.z, -COURT_HALF_Z + 0.4, -0.65);
+  p.mesh.rotation.y = p.facing;
+}
+
+function updateCPU(dt) {
+  const cpu = players[1];
+  const cfg = state.cpuDiff === 'easy' ? { spd: 0.72, err: 1.5, driveP: 0.15 } :
+              state.cpuDiff === 'hard' ? { spd: 1.04, err: 0.25, driveP: 0.65 } :
+                                         { spd: 0.88, err: 0.75, driveP: 0.35 };
+  const land = predictLanding();
+  const targetInCpuSide = land.z < 0.3;
+  const tx = targetInCpuSide ? THREE.MathUtils.clamp(land.x, -COURT_HALF_X + 0.8, COURT_HALF_X - 0.8) : 0;
+  const tz = targetInCpuSide ? THREE.MathUtils.clamp(land.z, -COURT_HALF_Z + 0.8, -1.0) : -5.2;
+
+  const dx = tx - cpu.pos.x, dz = tz - cpu.pos.z, dist = Math.hypot(dx, dz);
+  const mx = dist > 0.35 ? (dx / dist) * cfg.spd : 0;
+  const mz = dist > 0.35 ? (dz / dist) * cfg.spd : 0;
+  updatePlayerPhysics(cpu, mx, mz, dist > 3.2, dt);
+
+  const bDist = Math.hypot(ball.pos.x - cpu.pos.x, ball.pos.z - cpu.pos.z);
+  if (bDist < 1.95 && ball.pos.y < 2.55 && ball.pos.y > 0.3 && ball.vel.y < 3.5 && cpu.kickCd <= 0) {
+    const aimX = (players[0].pos.x > 0 ? -0.75 : 0.75) + (Math.random() - 0.5) * cfg.err;
+    const useDrive = cpu.miyabi >= 100 && Math.random() < cfg.driveP;
+    performKick(1, 0.55 + Math.random() * 0.35, useDrive, THREE.MathUtils.clamp(aimX, -1, 1), 0.5);
+  }
+}
+
+function updateBallPhysics(dt) {
+  if (state.phase === 'serve_wait') {
+    state.serveWaitTimer -= dt;
+    ball.pos.y = 2.1 + Math.sin(performance.now() * 0.006) * 0.25;
+    if (state.serveWaitTimer <= 0) state.phase = 'playing';
+    return;
+  }
+  if (state.phase !== 'playing') return;
+
+  if (ball.isDrive) ball.vel.x += ball.driveCurveX * dt;
+  ball.vel.y -= GRAVITY * dt;
+  ball.vel.multiplyScalar(1 - AIR_DRAG * dt);
+  ball.pos.addScaledVector(ball.vel, dt);
+
+  // Ceremonial Tree Canopy Soft Bounce
+  for (const t of trees) {
+    const dx = ball.pos.x - t.x, dy = ball.pos.y - t.y, dz = ball.pos.z - t.z;
+    const d = Math.hypot(dx, dy, dz);
+    if (d < t.r + BALL_RADIUS) {
+      const nx = dx / d, ny = dy / d, nz = dz / d;
+      ball.pos.set(t.x + nx * (t.r + BALL_RADIUS + 0.05), t.y + ny * (t.r + BALL_RADIUS + 0.05), t.z + nz * (t.r + BALL_RADIUS + 0.05));
+      const dot = ball.vel.x * nx + ball.vel.y * ny + ball.vel.z * nz;
+      ball.vel.x = (ball.vel.x - 1.55 * dot * nx) * 0.75;
+      ball.vel.y = Math.max(3.2, (ball.vel.y - 1.55 * dot * ny) * 0.75);
+      ball.vel.z = (ball.vel.z - 1.55 * dot * nz) * 0.75;
+      ball.isDrive = false;
+      sound.playTreeBounce();
+      spawnBurst(ball.pos, 0xffb7c5, 10);
+    }
+  }
+
+  // Ground Hit -> Point Decision
+  if (ball.pos.y <= BALL_RADIUS) {
+    ball.pos.y = BALL_RADIUS;
+    ball.vel.set(0, 0, 0);
+    const inBounds = Math.abs(ball.pos.x) <= COURT_HALF_X && Math.abs(ball.pos.z) <= COURT_HALF_Z;
+    if (!inBounds) {
+      awardPoint(1 - state.lastTouchIdx, 'アウト！');
+    } else if (ball.pos.z >= 0) {
+      awardPoint(1, '蒼龍コートに落下！');
+    } else {
+      awardPoint(0, '朱雀コートに落下！');
+    }
+  }
+}
+
+function updateHUD() {
+  $('hud-score-p1').textContent = state.score[0];
+  $('hud-score-p2').textContent = state.score[1];
+  $('hud-rally').textContent = state.rally;
+  const s0 = state.score[0], s1 = state.score[1];
+  const badge = $('hud-status-badge');
+  if (s0 >= WIN_SCORE - 1 && s1 >= WIN_SCORE - 1 && s0 === s1) {
+    badge.textContent = 'DEUCE'; badge.classList.remove('hidden');
+  } else if (s0 >= WIN_SCORE - 1 || s1 >= WIN_SCORE - 1) {
+    badge.textContent = 'MATCH POINT'; badge.classList.remove('hidden');
+  } else badge.classList.add('hidden');
+
+  const me = myPlayerIdx(), p = players[me];
+  if (!p) return;
+  const t = state.sideTouches[me];
+  for (let i = 1; i <= 3; i++) {
+    const dot = $(`touch-dot-${i}`);
+    dot.className = `w-3 h-3 rounded-full border transition-all ${i <= t ? (i === 3 ? 'bg-rose-500 border-rose-300 shadow-[0_0_8px_#ff3b5c]' : 'bg-cyan-400 border-cyan-200 shadow-[0_0_8px_#00e5ff]') : 'border-white/30 bg-transparent'}`;
+  }
+  $('hud-power-bar').style.width = `${Math.round(chargePower * 100)}%`;
+  $('hud-stamina-bar').style.width = `${Math.round(p.stamina)}%`;
+  $('hud-miyabi-bar').style.width = `${Math.round(p.miyabi)}%`;
+  $('hud-miyabi-ready').style.opacity = p.miyabi >= 100 ? '1' : '0';
+}
+
+// =========================================================================
+// 6. HYBRID ONLINE NETWORK ENGINE (MQTT over WSS Relay + PeerJS P2P)
+// =========================================================================
+function diagLog(msg) {
+  const box = $('online-diag-log');
+  const line = document.createElement('div');
+  const t = new Date().toLocaleTimeString('ja-JP', { hour12: false });
+  line.textContent = `[${t}] ${msg}`;
+  box.appendChild(line);
+  box.scrollTop = box.scrollHeight;
+}
+function setOnlineStatus(msg, showRetry = false, showSwitchRelay = false) {
+  $('online-status-panel').classList.remove('hidden');
+  $('online-status-bar').textContent = msg;
+  $('btn-retry-online').classList.toggle('hidden', !showRetry);
+  $('btn-switch-relay').classList.toggle('hidden', !showSwitchRelay);
+}
+
+function cleanupNet() {
+  clearTimeout(net.connectTimer); clearInterval(net.joinRetryTimer);
+  if (net.mqttClient) { try { net.mqttClient.end(true); } catch (e) {} net.mqttClient = null; }
+  if (net.conn) { try { net.conn.close(); } catch (e) {} net.conn = null; }
+  if (net.peer) { try { net.peer.destroy(); } catch (e) {} net.peer = null; }
+  net.connected = false; net.role = 'offline';
+  $('host-waiting-box').classList.add('hidden');
+  $('online-status-panel').classList.add('hidden');
+}
+
+function sendNet(obj) {
+  if (!net.connected && obj.type !== 'JOIN' && obj.type !== 'WELCOME') return;
+  try {
+    if (net.transport === 'relay' && net.mqttClient && net.mqttClient.connected) {
+      const sub = net.role === 'host' ? 'h2g' : 'g2h';
+      net.mqttClient.publish(`${net.topicBase}/${sub}`, JSON.stringify(obj), { qos: 0 });
+    } else if (net.transport === 'p2p' && net.conn && net.conn.open) {
+      net.conn.send(obj);
+    }
+  } catch (e) {}
+}
+
+function handleNetMessage(msg) {
+  net.lastMsgReceived = performance.now();
+  if (!msg || !msg.type) return;
+
+  if (msg.type === 'JOIN' && net.role === 'host') {
+    if (!net.connected) {
+      net.connected = true;
+      diagLog('ゲスト参加(JOIN)受信 -> WELCOME送信');
+      sendNet({ type: 'WELCOME' });
+      $('host-waiting-box').classList.add('hidden');
+      $('online-status-panel').classList.add('hidden');
+      startMatch('online');
+    } else sendNet({ type: 'WELCOME' });
+  } else if (msg.type === 'WELCOME' && net.role === 'guest') {
+    if (!net.connected) {
+      net.connected = true;
+      clearTimeout(net.connectTimer); clearInterval(net.joinRetryTimer);
+      diagLog('ホスト応答(WELCOME)受信 -> 試合開始！');
+      $('online-status-panel').classList.add('hidden');
+      startMatch('online');
+    }
+  } else if (msg.type === 'ping') {
+    sendNet({ type: 'pong', t: msg.t });
+  } else if (msg.type === 'pong') {
+    net.pingMs = Math.max(1, Math.round(performance.now() - msg.t));
+    $('hud-ping-val').textContent = `${net.pingMs} ms`;
+    $('hud-ping-dot').className = `w-2 h-2 rounded-full ${net.pingMs < 90 ? 'bg-emerald-400' : net.pingMs < 180 ? 'bg-amber-400' : 'bg-rose-500'}`;
+  } else if (msg.type === 'g_in' && net.role === 'host') {
+    net.remoteInput.mx = msg.mx; net.remoteInput.mz = msg.mz; net.remoteInput.dash = msg.dash;
+  } else if (msg.type === 'g_act' && net.role === 'host') {
+    if (msg.act === 'kick') performKick(1, msg.p, msg.drv, msg.ax, msg.az);
+    else if (msg.act === 'dive') performDive(1, msg.mx, msg.mz);
+  } else if (msg.type === 'snap' && net.role === 'guest') {
+    ball.pos.set(msg.b[0], msg.b[1], msg.b[2]);
+    ball.vel.set(msg.bv[0], msg.bv[1], msg.bv[2]);
+    ball.isDrive = !!msg.drv;
+    players[0].pos.set(msg.p0[0], 0, msg.p0[1]); players[0].facing = msg.p0[2]; players[0].miyabi = msg.p0[3];
+    players[1].pos.set(msg.p1[0], 0, msg.p1[1]); players[1].facing = msg.p1[2]; players[1].miyabi = msg.p1[3]; players[1].stamina = msg.p1[4];
+    state.score = msg.sc; state.rally = msg.rl; state.sideTouches = msg.st; state.phase = msg.ph;
+    updateHUD();
+  } else if (msg.type === 'fx' && net.role === 'guest') {
+    const pos = new THREE.Vector3(msg.pos[0], msg.pos[1], msg.pos[2]);
+    if (msg.kind === 'drive') { sound.playDrive(); spawnBurst(pos, 0xd946ef, 20); hitstopTimer = 0.08; shakeIntensity = 0.35; showCutIn('雅・剛蹴', 'MIYABI DRIVE!!', 'text-fuchsia-300'); }
+    else { sound.playKick(0.6); spawnBurst(pos, 0xe5c158, 10); }
+  } else if (msg.type === 'point' && net.role === 'guest') {
+    state.score = msg.score; sound.playPoint();
+    showCutIn(msg.winnerIdx === 0 ? '蒼龍 得点！' : '朱雀 得点！', msg.reason, msg.winnerIdx === 0 ? 'text-cyan-300' : 'text-rose-400');
+    if (msg.isOver) setTimeout(() => showResultModal(msg.winnerIdx), 1100);
+    updateHUD();
+  } else if (msg.type === 'emote') {
+    showEmoteBubble(msg.pIdx, msg.idx);
+  } else if (msg.type === 'rematch') {
+    net.rematchReqRemote = true;
+    if (net.rematchReqLocal) startMatch('online');
+    else showToast('相手が再戦を希望しています！');
+  }
+}
+
+// --- MQTT Relay Host / Guest ---
+function startMqttHost(brokerIdx = 0) {
+  if (brokerIdx >= MQTT_BROKERS.length) {
+    setOnlineStatus('全リレーサーバーへの接続に失敗しました', true, false);
+    diagLog('ERROR: 3つのWSSブローカーすべて接続不可');
+    return;
+  }
+  const br = MQTT_BROKERS[brokerIdx];
+  const code4 = Math.random().toString(36).substring(2, 6).toUpperCase();
+  net.roomId = `${br.code}-${code4}`;
+  net.topicBase = `ekemari_v3/${net.roomId}`;
+  net.role = 'host'; net.brokerIdx = brokerIdx;
+  setOnlineStatus(`リレー接続中 (${br.name})...`);
+  diagLog(`${br.name} (${br.url}) へ接続試行...`);
+
+  const client = mqtt.connect(br.url, { connectTimeout: 5500, reconnectPeriod: 0, clientId: `kemari_h_${Math.random().toString(16).slice(2, 8)}` });
+  net.mqttClient = client;
+
+  const failTimer = setTimeout(() => {
+    if (!client.connected) { try { client.end(true); } catch (e) {} diagLog(`${br.name} タイムアウト -> 次へ`); startMqttHost(brokerIdx + 1); }
+  }, 6000);
+
+  client.on('connect', () => {
+    clearTimeout(failTimer);
+    diagLog(`${br.name} 接続成功！ルームID: ${net.roomId}`);
+    client.subscribe(`${net.topicBase}/g2h`, err => {
+      if (err) { diagLog('購読失敗: ' + err.message); return; }
+      $('host-room-id-display').textContent = net.roomId;
+      $('host-waiting-subtitle').textContent = `⚡ 安定リレー(${br.name}) 待機中...`;
+      $('host-waiting-box').classList.remove('hidden');
+      setOnlineStatus('相手の参加を待っています...');
+    });
+  });
+  client.on('message', (_t, payload) => { try { handleNetMessage(JSON.parse(payload.toString())); } catch (e) {} });
+  client.on('error', () => { clearTimeout(failTimer); try { client.end(true); } catch (e) {} startMqttHost(brokerIdx + 1); });
+}
+
+function startMqttGuest(roomId) {
+  const prefix = roomId.charAt(0).toUpperCase();
+  const br = MQTT_BROKERS.find(b => b.code === prefix) || MQTT_BROKERS[0];
+  net.roomId = roomId; net.topicBase = `ekemari_v3/${roomId}`; net.role = 'guest';
+  setOnlineStatus(`リレー(${br.name})へ接続中...`);
+  diagLog(`${br.name} へ接続試行 (Room: ${roomId})`);
+
+  const client = mqtt.connect(br.url, { connectTimeout: 6500, reconnectPeriod: 0, clientId: `kemari_g_${Math.random().toString(16).slice(2, 8)}` });
+  net.mqttClient = client;
+
+  net.connectTimer = setTimeout(() => {
+    if (!net.connected) { setOnlineStatus('ホストが見つかりません（ID確認・再試行してください）', true, false); diagLog('タイムアウト: ホスト応答なし'); }
+  }, 11000);
+
+  client.on('connect', () => {
+    diagLog(`${br.name} 接続成功 -> JOIN送信開始`);
+    client.subscribe(`${net.topicBase}/h2g`, () => {
+      sendNet({ type: 'JOIN' });
+      net.joinRetryTimer = setInterval(() => { if (!net.connected) sendNet({ type: 'JOIN' }); }, 1400);
+    });
+  });
+  client.on('message', (_t, payload) => { try { handleNetMessage(JSON.parse(payload.toString())); } catch (e) {} });
+  client.on('error', e => { diagLog('MQTTエラー: ' + (e.message || '接続失敗')); setOnlineStatus('リレー接続に失敗しました', true, false); });
+}
+
+// --- PeerJS P2P Host / Guest ---
+function startPeerHost() {
+  const id = `KEMARI-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
+  net.roomId = id; net.role = 'host';
+  setOnlineStatus('PeerJSシグナリング接続中...');
+  diagLog(`PeerJS作成: ${id}`);
+  const peer = new Peer(id, PEER_CONFIG);
+  net.peer = peer;
+  peer.on('open', () => {
+    $('host-room-id-display').textContent = id;
+    $('host-waiting-subtitle').textContent = '🔗 直接P2P (PeerJS) 待機中...';
+    $('host-waiting-box').classList.remove('hidden');
+    setOnlineStatus('P2P待機中（相手の接続待ち）...');
+    diagLog('PeerJS準備完了');
+  });
+  peer.on('connection', conn => {
+    net.conn = conn;
+    conn.on('open', () => { net.connected = true; $('host-waiting-box').classList.add('hidden'); $('online-status-panel').classList.add('hidden'); startMatch('online'); });
+    conn.on('data', handleNetMessage);
+    conn.on('close', () => { if (state.phase !== 'menu') { showToast('相手が切断しました', 'border-rose-400'); returnToLobby(); } });
+  });
+  peer.on('error', e => { diagLog('PeerJSエラー: ' + e.type); setOnlineStatus('P2P接続に失敗しました', true, true); });
+}
+
+function startPeerGuest(roomId) {
+  net.roomId = roomId; net.role = 'guest';
+  setOnlineStatus('PeerJS P2P接続中...');
+  diagLog(`P2P接続試行: ${roomId}`);
+  const peer = new Peer(PEER_CONFIG);
+  net.peer = peer;
+  net.connectTimer = setTimeout(() => {
+    if (!net.connected) { diagLog('P2P 10秒タイムアウト (NAT/FW制限の可能性)'); setOnlineStatus('P2P接続がタイムアウトしました。安定リレーをお試しください。', true, true); }
+  }, 10000);
+  peer.on('open', () => {
+    const conn = peer.connect(roomId, { serialization: 'json', reliable: true });
+    net.conn = conn;
+    conn.on('open', () => { clearTimeout(net.connectTimer); net.connected = true; $('online-status-panel').classList.add('hidden'); startMatch('online'); });
+    conn.on('data', handleNetMessage);
+    conn.on('close', () => { if (state.phase !== 'menu') { showToast('ホストが切断しました', 'border-rose-400'); returnToLobby(); } });
+  });
+  peer.on('error', e => { diagLog('PeerJSエラー: ' + e.type); setOnlineStatus('P2P接続失敗。安定リレーへ切替できます。', true, true); });
+}
+
+function parseRoomInput(raw) {
+  const s = (raw || '').trim();
+  if (!s) return null;
+  try {
+    if (s.includes('http') || s.includes('?room=')) {
+      const u = new URL(s.startsWith('http') ? s : 'https://x.io/' + s);
+      const r = u.searchParams.get('room');
+      const m = u.searchParams.get('net');
+      if (r) return { room: r.toUpperCase(), mode: m === 'p2p' ? 'p2p' : 'relay' };
+    }
+  } catch (e) {}
+  const up = s.toUpperCase();
+  const mode = up.startsWith('KEMARI-') ? 'p2p' : 'relay';
+  return { room: up, mode };
+}
+
+function setTransportMode(mode) {
+  net.transport = mode;
+  $('btn-mode-relay').className = `ef-btn ${mode === 'relay' ? 'ef-btn-cyan' : 'text-white/80'} rounded-lg py-1.5 px-1.5 text-[10px] font-black leading-tight`;
+  $('btn-mode-p2p').className = `ef-btn ${mode === 'p2p' ? 'ef-btn-cyan' : 'text-white/80'} rounded-lg py-1.5 px-1.5 text-[10px] font-black leading-tight`;
+  $('lobby-net-badge').textContent = mode === 'relay' ? 'WSS RELAY' : 'PEERJS P2P';
+}
+
+function returnToLobby() {
+  cleanupNet();
+  state.phase = 'menu';
+  $('hud-layer').classList.add('hidden'); $('hud-layer').classList.remove('flex');
+  $('result-modal').classList.add('hidden'); $('result-modal').classList.remove('flex');
+  $('title-screen').classList.remove('hidden');
+}
+
+// =========================================================================
+// 7. INPUT & UI BINDINGS
+// =========================================================================
+function getMoveInput() {
+  let mx = 0, mz = 0;
+  if (keys['KeyA'] || keys['ArrowLeft']) mx -= 1;
+  if (keys['KeyD'] || keys['ArrowRight']) mx += 1;
+  if (keys['KeyW'] || keys['ArrowUp']) mz -= 1;
+  if (keys['KeyS'] || keys['ArrowDown']) mz += 1;
+  // Flip controls for Guest (since Guest camera looks from -Z toward +Z)
+  if (myPlayerIdx() === 1) { mx = -mx; mz = -mz; }
+  return { mx, mz, dash: !!(keys['ShiftLeft'] || keys['ShiftRight']) };
+}
+
+function triggerLocalKick(power, isDrive) {
+  const { mx, mz } = getMoveInput();
+  const me = myPlayerIdx();
+  if (state.mode === 'online' && net.role === 'guest') {
+    sendNet({ type: 'g_act', act: 'kick', p: power, drv: isDrive, ax: mx, az: mz });
+  } else {
+    performKick(me, power, isDrive, mx, mz);
+  }
+}
+
+function triggerLocalDive() {
+  const { mx, mz } = getMoveInput();
+  const me = myPlayerIdx();
+  if (state.mode === 'online' && net.role === 'guest') {
+    sendNet({ type: 'g_act', act: 'dive', mx, mz });
+  } else {
+    performDive(me, mx, mz);
+  }
+}
+
+function triggerEmote(idx) {
+  const me = myPlayerIdx();
+  showEmoteBubble(me, idx);
+  if (state.mode === 'online' && net.connected) sendNet({ type: 'emote', pIdx: me, idx });
+}
+
+function bindEvents() {
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  window.addEventListener('keydown', e => {
+    if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+    keys[e.code] = true;
+    if (state.phase !== 'playing' && state.phase !== 'serve_wait') return;
+    if (e.code === 'Space' && !e.repeat) { e.preventDefault(); mouseCharging = true; chargeStart = performance.now(); }
+    if (e.code === 'KeyE' && !e.repeat) triggerLocalKick(1.0, true);
+    if ((e.code === 'KeyF' || e.code === 'KeyQ') && !e.repeat) triggerLocalDive();
+    if (e.code === 'KeyC' && !e.repeat) { state.camIdx = (state.camIdx + 1) % 3; $('hud-cam-name').textContent = CAMERA_MODES[state.camIdx]; }
+    if (e.code === 'Digit1') triggerEmote(0);
+    if (e.code === 'Digit2') triggerEmote(1);
+    if (e.code === 'Digit3') triggerEmote(2);
+  });
+
+  window.addEventListener('keyup', e => {
+    keys[e.code] = false;
+    if (e.code === 'Space' && mouseCharging) {
+      mouseCharging = false;
+      triggerLocalKick(Math.max(0.25, chargePower), false);
+      chargePower = 0;
+    }
+  });
+
+  const canvas = $('game-canvas');
+  canvas.addEventListener('mousedown', e => {
+    if (state.phase !== 'playing' && state.phase !== 'serve_wait') return;
+    if (e.button === 0) { mouseCharging = true; chargeStart = performance.now(); }
+    else if (e.button === 2) triggerLocalKick(1.0, true);
+  });
+  window.addEventListener('mouseup', e => {
+    if (e.button === 0 && mouseCharging) {
+      mouseCharging = false;
+      triggerLocalKick(Math.max(0.25, chargePower), false);
+      chargePower = 0;
+    }
+  });
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+  // Lobby Buttons
+  document.querySelectorAll('.diff-btn').forEach(btn => {
+    btn.onclick = () => {
+      state.cpuDiff = btn.dataset.diff;
+      document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('ef-btn-gold'));
+      btn.classList.add('ef-btn-gold');
+    };
+  });
+  $('btn-start-cpu').onclick = () => { cleanupNet(); startMatch('cpu'); };
+  $('btn-mode-relay').onclick = () => setTransportMode('relay');
+  $('btn-mode-p2p').onclick = () => setTransportMode('p2p');
+
+  $('btn-open-host').onclick = () => {
+    sound.init(); cleanupNet(); $('online-diag-log').innerHTML = '';
+    if (net.transport === 'relay') startMqttHost(0); else startPeerHost();
+  };
+  $('btn-join-room').onclick = () => {
+    sound.init();
+    const parsed = parseRoomInput($('input-room-id').value);
+    if (!parsed) { showToast('ルームIDまたは招待URLを入力してください', 'border-rose-400'); return; }
+    cleanupNet(); $('online-diag-log').innerHTML = '';
+    setTransportMode(parsed.mode);
+    if (parsed.mode === 'relay') startMqttGuest(parsed.room); else startPeerGuest(parsed.room);
+  };
+  $('btn-copy-id').onclick = () => copyText(net.roomId, 'ルームID');
+  $('btn-copy-url').onclick = () => {
+    const base = window.location.href.split('?')[0];
+    copyText(`${base}?room=${encodeURIComponent(net.roomId)}&net=${net.transport}`, '招待URL');
+  };
+  $('btn-cancel-host').onclick = cleanupNet;
+  $('btn-cancel-online').onclick = cleanupNet;
+  $('btn-switch-relay').onclick = () => {
+    setTransportMode('relay'); cleanupNet(); $('online-diag-log').innerHTML = '';
+    startMqttHost(0); showToast('安定リレー(MQTT)へ切り替えました');
+  };
+  $('btn-retry-online').onclick = () => {
+    const r = net.roomId, role = net.role, tr = net.transport;
+    cleanupNet(); $('online-diag-log').innerHTML = '';
+    if (role === 'host') (tr === 'relay' ? startMqttHost(0) : startPeerHost());
+    else if (role === 'guest' && r) (tr === 'relay' ? startMqttGuest(r) : startPeerGuest(r));
+  };
+
+  // HUD & Result Buttons
+  $('btn-camera').onclick = () => { state.camIdx = (state.camIdx + 1) % 3; $('hud-cam-name').textContent = CAMERA_MODES[state.camIdx]; };
+  $('btn-sound').onclick = () => { $('btn-sound').textContent = sound.toggleMute() ? '🔇' : '🔊'; };
+  $('btn-guide-toggle').onclick = () => $('controls-guide-panel').classList.toggle('hidden');
+  $('btn-quit').onclick = returnToLobby;
+  document.querySelectorAll('.emote-btn').forEach(b => b.onclick = () => triggerEmote(Number(b.dataset.emote)));
+
+  $('btn-rematch').onclick = () => {
+    if (state.mode === 'cpu') startMatch('cpu');
+    else {
+      net.rematchReqLocal = true;
+      sendNet({ type: 'rematch' });
+      if (net.rematchReqRemote) startMatch('online');
+      else $('rematch-status').classList.remove('hidden');
+    }
+  };
+  $('btn-res-lobby').onclick = returnToLobby;
+
+  // Auto-parse URL ?room=...&net=...
+  const params = new URLSearchParams(window.location.search);
+  const qRoom = params.get('room');
+  if (qRoom) {
+    const qNet = params.get('net') === 'p2p' ? 'p2p' : 'relay';
+    setTransportMode(qNet);
+    $('input-room-id').value = qRoom;
+    showToast(`招待ルーム ${qRoom} を検出！「参加」を押してください`);
+  }
+}
+
+// =========================================================================
+// 8. MAIN ANIMATION LOOP
+// =========================================================================
+function updateCamera(dt) {
+  const me = myPlayerIdx(), sign = me === 0 ? 1 : -1;
+  const target = new THREE.Vector3(ball.pos.x * 0.35, 1.4, ball.pos.z * 0.35);
+  let desired = new THREE.Vector3();
+
+  if (state.phase === 'menu') {
+    const t = performance.now() * 0.00025;
+    desired.set(Math.sin(t) * 16, 9.5, Math.cos(t) * 16);
+    target.set(0, 1.8, 0);
+  } else if (state.camIdx === 0) {
+    // ダイナミックワイド
+    desired.set(ball.pos.x * 0.45, 9.8, sign * 15.8 + ball.pos.z * 0.18);
+  } else if (state.camIdx === 1) {
+    // ブロードキャスト（横視点）
+    desired.set(sign * 16.5, 10.5, ball.pos.z * 0.3);
+  } else {
+    // プレイヤー後方
+    const p = players[me];
+    desired.set(p.pos.x * 0.85, 5.2, p.pos.z + sign * 6.8);
+    target.set(ball.pos.x * 0.5, 1.5, ball.pos.z * 0.5);
+  }
+
+  camera.position.lerp(desired, Math.min(1, dt * 5.5));
+  if (shakeIntensity > 0.005) {
+    camera.position.x += (Math.random() - 0.5) * shakeIntensity;
+    camera.position.y += (Math.random() - 0.5) * shakeIntensity;
+    shakeIntensity *= 0.86;
+  }
+  camera.lookAt(target);
+}
+
+function animate() {
+  requestAnimationFrame(animate);
+  const rawDt = Math.min(clock.getDelta(), 0.05);
+  const now = performance.now();
+
+  if (hitstopTimer > 0) { hitstopTimer -= rawDt; renderer.render(scene, camera); return; }
+  const dt = rawDt;
+
+  // Sakura petals fall
+  const pArr = sakuraPetals.geometry.attributes.position.array;
+  for (let i = 0; i < pArr.length; i += 3) {
+    pArr[i] += Math.sin(now * 0.001 + i) * 0.35 * dt;
+    pArr[i + 1] -= 0.9 * dt;
+    if (pArr[i + 1] < 0.1) { pArr[i + 1] = 12; pArr[i] = (Math.random() - 0.5) * 26; }
+  }
+  sakuraPetals.geometry.attributes.position.needsUpdate = true;
+
+  // Burst particles
+  for (let i = burstParticles.length - 1; i >= 0; i--) {
+    const bp = burstParticles[i];
+    bp.life -= dt; bp.vel.y -= 9.8 * dt;
+    bp.mesh.position.addScaledVector(bp.vel, dt);
+    bp.mesh.material.opacity = Math.max(0, bp.life * 2);
+    if (bp.life <= 0) { scene.remove(bp.mesh); burstParticles.splice(i, 1); }
+  }
+
+  // Gameplay update
+  if (state.phase !== 'menu') {
+    if (mouseCharging) chargePower = Math.min(1, (now - chargeStart) / 650);
+
+    const isHostOrCpu = state.mode === 'cpu' || net.role === 'host';
+    if (isHostOrCpu) {
+      if (state.phase === 'playing' || state.phase === 'serve_wait') {
+        const inp = getMoveInput();
+        updatePlayerPhysics(players[0], inp.mx, inp.mz, inp.dash, dt);
+        if (state.mode === 'cpu') updateCPU(dt);
+        else updatePlayerPhysics(players[1], net.remoteInput.mx, net.remoteInput.mz, net.remoteInput.dash, dt);
+        updateBallPhysics(dt);
+      } else if (state.phase === 'point_pause') {
+        state.pointPauseTimer -= dt;
+        if (state.pointPauseTimer <= 0) {
+          const s0 = state.score[0], s1 = state.score[1];
+          if (!((s0 >= WIN_SCORE || s1 >= WIN_SCORE) && Math.abs(s0 - s1) >= 2)) {
+            resetForServe(state.serverIdx);
+          }
+        }
+      }
+      // Host 25Hz Snapshot
+      if (net.role === 'host' && net.connected && now - net.lastSnapshotTime > 40) {
+        net.lastSnapshotTime = now;
+        sendNet({
+          type: 'snap',
+          b: [ball.pos.x, ball.pos.y, ball.pos.z],
+          bv: [ball.vel.x, ball.vel.y, ball.vel.z],
+          drv: ball.isDrive ? 1 : 0,
+          p0: [players[0].pos.x, players[0].pos.z, players[0].facing, players[0].miyabi],
+          p1: [players[1].pos.x, players[1].pos.z, players[1].facing, players[1].miyabi, players[1].stamina],
+          sc: state.score, rl: state.rally, st: state.sideTouches, ph: state.phase
+        });
+      }
+    } else if (net.role === 'guest' && net.connected) {
+      // Guest sends input at 30Hz
+      if (now - net.lastGuestInputTime > 33) {
+        net.lastGuestInputTime = now;
+        const inp = getMoveInput();
+        sendNet({ type: 'g_in', mx: inp.mx, mz: inp.mz, dash: inp.dash });
+      }
+    }
+
+    // Ping every 2s
+    if (state.mode === 'online' && net.connected && now - net.lastPingSent > 2000) {
+      net.lastPingSent = now;
+      sendNet({ type: 'ping', t: now });
+    }
+
+    // Visual sync: Ball, Shadow, Trail, Landing Ring, Active Ring
+    ballMesh.position.copy(ball.pos);
+    ballMesh.rotation.x += ball.spin.x * dt; ballMesh.rotation.z += ball.spin.z * dt;
+    ballShadow.position.set(ball.pos.x, 0.02, ball.pos.z);
+    const shScale = Math.max(0.35, 1.15 - ball.pos.y * 0.08);
+    ballShadow.scale.set(shScale, shScale, 1);
+
+    trailPoints.unshift(ball.pos.clone());
+    if (trailPoints.length > 26) trailPoints.pop();
+    const tArr = trailLine.geometry.attributes.position.array;
+    for (let i = 0; i < 26; i++) {
+      const pt = trailPoints[i] || ball.pos;
+      tArr[i * 3] = pt.x; tArr[i * 3 + 1] = pt.y; tArr[i * 3 + 2] = pt.z;
+    }
+    trailLine.geometry.attributes.position.needsUpdate = true;
+    trailLine.material.color.setHex(ball.isDrive ? 0xd946ef : 0xe5c158);
+
+    const land = predictLanding();
+    dropZoneOuter.position.set(land.x, 0.03, land.z);
+    dropZoneInner.position.set(land.x, 0.025, land.z);
+    const inB = Math.abs(land.x) <= COURT_HALF_X && Math.abs(land.z) <= COURT_HALF_Z;
+    const me = myPlayerIdx();
+    const inMySide = (me === 0 && land.z >= 0) || (me === 1 && land.z < 0);
+    const ringCol = !inB ? 0xff3b5c : (inMySide ? 0x00e5ff : 0xe5c158);
+    dropZoneOuter.material.color.setHex(ringCol);
+    dropZoneInner.material.color.setHex(ringCol);
+
+    const myP = players[me];
+    activeRingGroup.position.set(myP.pos.x, 0.04, myP.pos.z);
+    activeRingGroup.rotation.y = myP.facing;
+    const pScale = mouseCharging ? 0.4 + chargePower * 0.85 : 0.01;
+    powerArcMesh.scale.set(pScale, pScale, 1);
+
+    updateHUD();
+  }
+
+  updateCamera(dt);
+  renderer.render(scene, camera);
+}
+
+window.onload = function() {
+  initThree();
+  bindEvents();
+  animate();
+};
+</script>
+</body>
+</html>
