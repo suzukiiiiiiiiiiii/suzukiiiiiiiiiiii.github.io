@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>eKEMARI VERSUS - 雅・蹴鞠対戦 3D</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><circle cx='32' cy='32' r='28' fill='%23f0e6d2' stroke='%23e5c158' stroke-width='5'/><path d='M6 32h52' stroke='%238c6d46' stroke-width='5'/></svg>">
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.2/dist/mqtt.min.js"></script>
@@ -137,24 +138,13 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
       <!-- ONLINE 1VS1 -->
       <div class="md:col-span-8 bg-black/40 rounded-xl p-3.5 border border-cyan-400/35 flex flex-col justify-between">
         <div>
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
             <div class="flex items-center gap-2">
               <span class="font-serif-jp text-base font-black text-cyan-300">ONLINE 1vs1</span>
-              <span id="lobby-net-badge" class="text-[9px] px-2 py-0.5 rounded bg-emerald-400/20 text-emerald-200 font-bold">WSS RELAY</span>
+              <span id="lobby-net-badge" class="text-[9px] px-2 py-0.5 rounded bg-emerald-400/20 text-emerald-200 font-bold">AUTO (MQTT+P2P+2タブ)</span>
             </div>
-            <button id="btn-run-diag" class="ef-btn rounded-lg px-2.5 py-1 text-[11px] font-black text-amber-200 border-amber-400/60">🔍 通信診断 (3秒)</button>
           </div>
-
-          <!-- Diagnostics Results Badges -->
-          <div id="diag-badges-box" class="hidden grid grid-cols-2 sm:grid-cols-3 gap-1 mb-2.5 bg-black/50 p-2 rounded-lg border border-white/10 text-[10px]"></div>
-
-          <!-- 4 Transport Mode Tabs -->
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 mb-3">
-            <button id="btn-mode-relay" class="ef-btn ef-btn-cyan rounded-lg py-1.5 px-1 text-[10px] font-black leading-tight">⚡ 安定リレー<br><span class="text-[8px] opacity-85 font-normal">推奨・MQTT</span></button>
-            <button id="btn-mode-trystero" class="ef-btn rounded-lg py-1.5 px-1 text-[10px] font-bold leading-tight text-white/80">🌐 分散P2P<br><span class="text-[8px] opacity-75 font-normal">Nostr 443</span></button>
-            <button id="btn-mode-p2p" class="ef-btn rounded-lg py-1.5 px-1 text-[10px] font-bold leading-tight text-white/80">🔗 直接P2P<br><span class="text-[8px] opacity-75 font-normal">PeerJS修正版</span></button>
-            <button id="btn-mode-local" class="ef-btn rounded-lg py-1.5 px-1 text-[10px] font-bold leading-tight text-white/80">🖥️ 2タブテスト<br><span class="text-[8px] opacity-75 font-normal">同一ブラウザ</span></button>
-          </div>
+          <p class="text-[11px] text-white/65 mb-2.5">MQTTリレーを主軸に、PeerJS(443)と同一ブラウザ2タブ通信(BroadcastChannel)を自動併用。</p>
         </div>
 
         <div class="flex flex-col sm:flex-row gap-2">
@@ -164,6 +154,28 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
             <button id="btn-join-room" class="ef-btn rounded-lg px-3.5 py-1.5 text-xs font-black text-cyan-200 whitespace-nowrap">参加</button>
           </div>
         </div>
+
+        <!-- Collapsible Advanced Transport & Diagnostics -->
+        <details id="advanced-net-details" class="mt-2.5 bg-black/35 rounded-lg border border-white/10">
+          <summary class="cursor-pointer px-3 py-2 text-[11px] font-bold text-white/80 flex items-center justify-between list-none">
+            <span>⚙️ 詳細設定・手動切替・通信診断</span>
+            <span id="advanced-mode-hint" class="text-[10px] text-cyan-300 font-bold">現在: 自動 (推奨)</span>
+          </summary>
+          <div class="px-3 pb-3 pt-1.5 border-t border-white/10 space-y-2.5">
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
+              <button id="btn-mode-auto" class="ef-btn ef-btn-cyan rounded-lg py-1.5 px-1 text-[10px] font-black leading-tight">✨ 自動 (推奨)<br><span class="text-[8px] opacity-85 font-normal">MQTT+P2P+2タブ</span></button>
+              <button id="btn-mode-relay" class="ef-btn rounded-lg py-1.5 px-1 text-[10px] font-bold leading-tight text-white/80">⚡ MQTTリレー<br><span class="text-[8px] opacity-75 font-normal">3ブローカー並列</span></button>
+              <button id="btn-mode-trystero" class="ef-btn rounded-lg py-1.5 px-1 text-[10px] font-bold leading-tight text-white/80">🌐 分散P2P<br><span class="text-[8px] opacity-75 font-normal">Nostr 0.27</span></button>
+              <button id="btn-mode-p2p" class="ef-btn rounded-lg py-1.5 px-1 text-[10px] font-bold leading-tight text-white/80">🔗 直接P2P<br><span class="text-[8px] opacity-75 font-normal">PeerJS 443</span></button>
+              <button id="btn-mode-local" class="ef-btn rounded-lg py-1.5 px-1 text-[10px] font-bold leading-tight text-white/80">🖥️ 2タブ専用<br><span class="text-[8px] opacity-75 font-normal">BroadcastChannel</span></button>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-[10px] text-white/60">各リレーの実Pub/Sub疎通と応答速度を診断します</span>
+              <button id="btn-run-diag" class="ef-btn rounded-lg px-2.5 py-1 text-[11px] font-black text-amber-200 border-amber-400/60">🔍 通信診断（実Pub/Sub・最大5秒）</button>
+            </div>
+            <div id="diag-badges-box" class="hidden grid grid-cols-2 sm:grid-cols-3 gap-1 bg-black/50 p-2 rounded-lg border border-white/10 text-[10px]"></div>
+          </div>
+        </details>
       </div>
     </div>
 
@@ -187,7 +199,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
       <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
         <span id="online-status-bar" class="text-xs font-bold text-cyan-200">接続準備中...</span>
         <div class="flex items-center gap-1.5">
-          <button id="btn-switch-relay" class="hidden ef-btn ef-btn-cyan rounded-md px-2.5 py-1 text-[10px] font-black">⚡ 安定リレーへ切替</button>
+          <button id="btn-switch-relay" class="hidden ef-btn ef-btn-cyan rounded-md px-2.5 py-1 text-[10px] font-black">✨ 自動モードへ切替</button>
           <button id="btn-retry-online" class="hidden ef-btn ef-btn-gold rounded-md px-2.5 py-1 text-[10px] font-black">再試行</button>
           <button id="btn-cancel-online" class="ef-btn rounded-md px-2.5 py-1 text-[10px] font-bold text-rose-300">キャンセル</button>
         </div>
@@ -361,17 +373,20 @@ let hitstopTimer = 0, shakeIntensity = 0;
 const keys = {};
 let mouseCharging = false, chargeStart = 0, chargePower = 0;
 
+let lastLobbyRenderTime = 0, lastShadowUpdateTime = 0;
+
 const MQTT_BROKERS = [
   { code: 'E', name: 'EMQX', url: 'wss://broker.emqx.io:8084/mqtt' },
   { code: 'H', name: 'HiveMQ', url: 'wss://broker.hivemq.com:8884/mqtt' },
-  { code: 'M', name: 'Mosquitto', url: 'wss://test.mosquitto.org:8081' },
-  { code: 'A', name: 'Arducamp(443)', url: 'wss://lab-mqtt.arducamp.com:443/mqtt' }
+  { code: 'M', name: 'Mosquitto', url: 'wss://test.mosquitto.org:8081' }
 ];
 const NOSTR_RELAYS = [
-  'wss://relay.damus.io',
+  'wss://yabu.me/v2',
+  'wss://nostr.mom',
+  'wss://nostr.sathoarder.com',
+  'wss://relay.snort.social',
   'wss://nos.lol',
-  'wss://relay.primal.net',
-  'wss://relay.snort.social'
+  'wss://nostr.data.haus'
 ];
 const RTC_ICE_SERVERS = [
   { urls: 'stun:stun.l.google.com:19302' },
@@ -380,18 +395,29 @@ const RTC_ICE_SERVERS = [
 ];
 
 const net = {
-  transport: 'relay', // 'relay' | 'trystero' | 'p2p' | 'local'
-  role: 'offline',    // 'offline' | 'host' | 'guest'
+  transport: 'auto',   // 'auto' | 'relay' | 'trystero' | 'p2p' | 'local'
+  activeChannel: null, // null | 'relay' | 'trystero' | 'p2p' | 'local'
+  pendingChannel: null,
+  handshakeState: 'idle', // 'idle' | 'welcoming' | 'connected'
+  role: 'offline',     // 'offline' | 'host' | 'guest'
   myClientId: 'c_' + Math.random().toString(36).slice(2, 10),
+  peerClientId: null,
+  sessionGen: 0,
   connected: false,
   roomId: '',
+  lastAttempt: null,
+  byeSent: false,
   // MQTT
   mqttClient: null,
-  mqttTopic: '',
+  mqttBroker: null,
+  mqttSubTopic: '',
+  mqttPubTopic: '',
+  racingMqttClients: [],
   preferredMqttCode: null,
   // Trystero
   trysteroRoom: null,
   trysteroSend: null,
+  trysteroLeavePromise: Promise.resolve(),
   // PeerJS
   peer: null,
   conn: null,
@@ -400,6 +426,8 @@ const net = {
   // Timers & Heartbeat
   timers: [],
   intervals: [],
+  heartbeatInterval: null,
+  rematchRetryInterval: null,
   pingMs: 0,
   lastPingSent: 0,
   lastMsgReceived: 0,
@@ -415,6 +443,7 @@ const state = {
   mode: 'cpu',   // 'cpu' | 'online'
   cpuDiff: 'normal',
   camIdx: 0,
+  matchNum: 0,
   score: [0, 0],
   rally: 0,
   maxRally: 0,
@@ -428,6 +457,7 @@ const state = {
 
 const ball = {
   pos: new THREE.Vector3(0, 2.2, 5),
+  targetPos: new THREE.Vector3(0, 2.2, 5),
   vel: new THREE.Vector3(0, 0, 0),
   spin: new THREE.Vector3(0, 0, 0),
   isDrive: false,
@@ -435,6 +465,20 @@ const ball = {
 };
 
 const $ = id => document.getElementById(id);
+
+function genRoomCode(len = 4) {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let out = '';
+  for (let i = 0; i < len; i++) out += chars[Math.floor(Math.random() * chars.length)];
+  return out;
+}
+
+function lerpAngle(a, b, t) {
+  let diff = (b - a) % (Math.PI * 2);
+  if (diff > Math.PI) diff -= Math.PI * 2;
+  else if (diff < -Math.PI) diff += Math.PI * 2;
+  return a + diff * t;
+}
 
 function addTimeout(fn, ms) { const id = setTimeout(fn, ms); net.timers.push(id); return id; }
 function addInterval(fn, ms) { const id = setInterval(fn, ms); net.intervals.push(id); return id; }
@@ -500,6 +544,7 @@ function initThree() {
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
+  renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   scene.add(new THREE.HemisphereLight(0xdbeafe, 0x2c241b, 0.72));
@@ -604,6 +649,7 @@ function initThree() {
     createPlayerEntity(0, '藤原 成通', 0x0284c7, 0x00e5ff, 5.5),
     createPlayerEntity(1, '平 敦盛', 0xe11d48, 0xff3b5c, -5.5)
   ];
+  renderer.shadowMap.needsUpdate = true;
 }
 
 function createPlayerEntity(idx, name, robeColor, accentColor, startZ) {
@@ -623,9 +669,12 @@ function createPlayerEntity(idx, name, robeColor, accentColor, startZ) {
 
   grp.position.set(0, 0, startZ);
   scene.add(grp);
+  const initFacing = idx === 0 ? Math.PI : 0;
+  grp.rotation.y = initFacing;
   return {
     idx, name, mesh: grp, pos: grp.position, kickLeg,
-    vel: new THREE.Vector3(), facing: idx === 0 ? Math.PI : 0,
+    targetPos: new THREE.Vector3(0, 0, startZ), targetFacing: initFacing, isDiving: false,
+    vel: new THREE.Vector3(), facing: initFacing,
     stamina: 100, miyabi: 40, kickCd: 0, kickAnim: 0, diveTimer: 0, diveDir: new THREE.Vector3()
   };
 }
@@ -648,15 +697,27 @@ function spawnBurst(pos, color = 0xe5c158, count = 14) {
 // =========================================================================
 function myPlayerIdx() { return (state.mode === 'online' && net.role === 'guest') ? 1 : 0; }
 
-function startMatch(mode) {
+function startMatch(mode, forcedMatchNum) {
   sound.init();
   state.mode = mode;
+  state.matchNum = (typeof forcedMatchNum === 'number') ? forcedMatchNum : state.matchNum + 1;
   state.score = [0, 0];
   state.rally = 0; state.maxRally = 0; state.driveCount = 0;
   state.serverIdx = 0;
   players[0].miyabi = 40; players[1].miyabi = 40;
   players[0].stamina = 100; players[1].stamina = 100;
   net.lastMsgReceived = performance.now();
+  net.rematchReqLocal = false;
+  net.rematchReqRemote = false;
+  net.byeSent = false;
+  net.remoteInput = { mx: 0, mz: 0, dash: false };
+  mouseCharging = false;
+  chargePower = 0;
+  if (net.rematchRetryInterval) { clearInterval(net.rematchRetryInterval); net.rematchRetryInterval = null; }
+  $('btn-rematch').disabled = false;
+  $('rematch-status').classList.add('hidden');
+  clock.getDelta();
+  if (renderer) renderer.shadowMap.needsUpdate = true;
 
   $('title-screen').classList.add('hidden');
   $('result-modal').classList.add('hidden'); $('result-modal').classList.remove('flex');
@@ -670,8 +731,27 @@ function startMatch(mode) {
   $('hud-my-name').textContent = players[me].name;
   $('hud-my-dot').className = `w-3 h-3 rounded-full ${me === 0 ? 'bg-cyan-400' : 'bg-rose-400'}`;
   $('hud-ping-box').classList.toggle('hidden', !isOnline);
-  const badgeMap = { relay: 'MQTT', trystero: 'NOSTR', p2p: 'PEERJS', local: 'LOCAL' };
-  $('hud-net-mode').textContent = badgeMap[net.transport] || 'NET';
+  const ch = net.activeChannel || net.transport;
+  let netBadge = 'NET';
+  if (ch === 'relay') netBadge = net.mqttBroker ? `MQTT(${net.mqttBroker.name})` : 'MQTT';
+  else if (ch === 'trystero') netBadge = 'NOSTR';
+  else if (ch === 'p2p') netBadge = 'PEERJS';
+  else if (ch === 'local') netBadge = '2-TAB';
+  $('hud-net-mode').textContent = netBadge;
+
+  if (net.heartbeatInterval) { clearInterval(net.heartbeatInterval); net.heartbeatInterval = null; }
+  if (isOnline) {
+    const hbGen = net.sessionGen;
+    net.heartbeatInterval = setInterval(() => {
+      if (hbGen !== net.sessionGen || !net.connected || state.mode !== 'online') return;
+      const now = performance.now();
+      net.lastPingSent = now;
+      sendNet({ type: 'ping', t: now });
+      if (net.lastMsgReceived > 0 && now - net.lastMsgReceived > 15000) {
+        showDisconnectModal('15秒以上応答がないため切断されました。');
+      }
+    }, 2000);
+  }
 
   resetForServe(0);
   updateHUD();
@@ -684,11 +764,22 @@ function resetForServe(serverIdx) {
   state.sideTouches = [0, 0];
   state.rally = 0;
   state.lastTouchIdx = serverIdx;
-  players[0].pos.set(0, 0, 5.8); players[0].facing = Math.PI; players[0].diveTimer = 0;
-  players[1].pos.set(0, 0, -5.8); players[1].facing = 0; players[1].diveTimer = 0;
+
+  players[0].pos.set(0, 0, 5.8); players[0].targetPos.set(0, 0, 5.8);
+  players[0].facing = Math.PI; players[0].targetFacing = Math.PI;
+  players[0].mesh.rotation.y = Math.PI; players[0].mesh.rotation.x = 0;
+  players[0].kickLeg.rotation.x = 0; players[0].kickAnim = 0;
+  players[0].diveTimer = 0; players[0].isDiving = false;
+
+  players[1].pos.set(0, 0, -5.8); players[1].targetPos.set(0, 0, -5.8);
+  players[1].facing = 0; players[1].targetFacing = 0;
+  players[1].mesh.rotation.y = 0; players[1].mesh.rotation.x = 0;
+  players[1].kickLeg.rotation.x = 0; players[1].kickAnim = 0;
+  players[1].diveTimer = 0; players[1].isDiving = false;
 
   const sz = serverIdx === 0 ? 5.1 : -5.1;
   ball.pos.set(0, 2.6, sz);
+  ball.targetPos.copy(ball.pos);
   ball.vel.set(0, 2.2, 0);
   ball.spin.set(0, 0, 0);
   ball.isDrive = false; ball.driveCurveX = 0;
@@ -777,6 +868,9 @@ function performDive(pIdx, mx, mz) {
     p.diveDir.set(dx / d, 0, dz / d);
   }
   sound.playDive();
+  if (state.mode === 'online' && net.role === 'host') {
+    sendNet({ type: 'fx', kind: 'dive', pIdx, pos: [p.pos.x, 0.5, p.pos.z] });
+  }
   if (Math.hypot(ball.pos.x - p.pos.x, ball.pos.z - p.pos.z) < 2.6 && ball.pos.y < 2.2) {
     performKick(pIdx, 0.45, false, 0, 0);
   }
@@ -795,10 +889,18 @@ function awardPoint(winnerIdx, reason) {
   const isOver = (s0 >= WIN_SCORE || s1 >= WIN_SCORE) && Math.abs(s0 - s1) >= 2;
   if (isOver) {
     state.phase = 'gameover';
-    setTimeout(() => showResultModal(winnerIdx), 1100);
+    const g = net.sessionGen;
+    setTimeout(() => {
+      if (state.phase === 'gameover' && (state.mode !== 'online' || g === net.sessionGen)) {
+        showResultModal(winnerIdx);
+      }
+    }, 1100);
   }
   if (state.mode === 'online' && net.role === 'host') {
-    sendNet({ type: 'point', winnerIdx, reason, score: state.score, isOver });
+    sendNet({
+      type: 'point', winnerIdx, reason, score: state.score, isOver,
+      maxRally: state.maxRally, driveCount: state.driveCount
+    });
   }
   updateHUD();
 }
@@ -813,8 +915,16 @@ function showResultModal(winnerIdx) {
   $('res-max-rally').textContent = state.maxRally;
   $('res-drives').textContent = state.driveCount;
   $('res-total-pts').textContent = state.score[0] + state.score[1];
-  $('rematch-status').classList.add('hidden');
-  net.rematchReqLocal = false; net.rematchReqRemote = false;
+  $('btn-rematch').disabled = !!net.rematchReqLocal;
+  if (net.rematchReqRemote && !net.rematchReqLocal) {
+    $('rematch-status').textContent = '相手が再戦を希望しています！「もう一度対戦」を押すと開始します';
+    $('rematch-status').classList.remove('hidden');
+  } else if (net.rematchReqLocal) {
+    $('rematch-status').textContent = '相手の再戦承認を待っています...';
+    $('rematch-status').classList.remove('hidden');
+  } else {
+    $('rematch-status').classList.add('hidden');
+  }
   $('result-modal').classList.remove('hidden'); $('result-modal').classList.add('flex');
   sound.playHyoshigi();
 }
@@ -913,6 +1023,9 @@ function updateBallPhysics(dt) {
       ball.isDrive = false;
       sound.playTreeBounce();
       spawnBurst(ball.pos, 0xffb7c5, 10);
+      if (state.mode === 'online' && net.role === 'host') {
+        sendNet({ type: 'fx', kind: 'tree', pos: [ball.pos.x, ball.pos.y, ball.pos.z] });
+      }
     }
   }
 
@@ -952,10 +1065,11 @@ function updateHUD() {
 }
 
 // =========================================================================
-// 6. MULTI-TRANSPORT NETWORK ENGINE & 3-SECOND DIAGNOSTICS
+// 6. MULTI-TRANSPORT NETWORK ENGINE & REAL PUB/SUB DIAGNOSTICS
 // =========================================================================
 function diagLog(msg) {
   const box = $('online-diag-log');
+  if (!box) return;
   const line = document.createElement('div');
   const t = new Date().toLocaleTimeString('ja-JP', { hour12: false });
   line.textContent = `[${t}] ${msg}`;
@@ -982,7 +1096,7 @@ function ensureMqttLoaded() {
   });
 }
 
-// --- 3-Second Built-in Network Diagnostics ---
+// --- Real Pub/Sub & WebSocket Diagnostics ---
 function probeWebSocket(url, label, timeoutMs = 4000) {
   return new Promise(resolve => {
     const start = performance.now();
@@ -1004,24 +1118,79 @@ function probeWebSocket(url, label, timeoutMs = 4000) {
   });
 }
 
+function probeMqttPubSub(br, timeoutMs = 4500) {
+  return new Promise(resolve => {
+    if (!window.mqtt) {
+      resolve({ label: `MQTT(${br.name})`, code: br.code, ok: false, ms: 0 });
+      return;
+    }
+    const start = performance.now();
+    const probeId = Math.random().toString(36).slice(2, 10);
+    const topic = `ekemari/diag/${probeId}/${br.code}`;
+    let done = false;
+    let client = null;
+    const finish = ok => {
+      if (done) return;
+      done = true;
+      clearTimeout(tm);
+      try { if (client) client.end(true); } catch (e) {}
+      resolve({ label: `MQTT(${br.name})`, code: br.code, ok, ms: Math.round(performance.now() - start) });
+    };
+    const tm = setTimeout(() => finish(false), timeoutMs);
+    try {
+      client = window.mqtt.connect(br.url, {
+        connectTimeout: timeoutMs,
+        reconnectPeriod: 0,
+        clean: true,
+        clientId: `ekm_d_${probeId}`
+      });
+      client.on('connect', () => {
+        client.subscribe(topic, err => {
+          if (err) { finish(false); return; }
+          client.publish(topic, JSON.stringify({ id: probeId }), { qos: 0 });
+        });
+      });
+      client.on('message', (_t, payload) => {
+        try {
+          const data = JSON.parse(payload.toString());
+          if (data && data.id === probeId) finish(true);
+        } catch (e) {}
+      });
+      client.on('error', () => finish(false));
+    } catch (e) { finish(false); }
+  });
+}
+
 async function runNetworkDiagnostics() {
   const btn = $('btn-run-diag');
   const box = $('diag-badges-box');
   btn.disabled = true; btn.textContent = '🔍 診断中...';
   box.classList.remove('hidden');
-  box.innerHTML = '<div class="col-span-full text-center text-cyan-200 animate-pulse py-1">各経路の疎通を並列チェック中（最大4秒）...</div>';
+  box.innerHTML = '<div class="col-span-full text-center text-cyan-200 animate-pulse py-1">MQTT実Pub/Sub・Nostr・PeerJSを並列計測中（最大5秒）...</div>';
+
+  try { await ensureMqttLoaded(); } catch (e) {}
 
   const probeId = 'probe_' + Math.random().toString(36).slice(2, 7);
+  const nostrProbe = Promise.all(NOSTR_RELAYS.map(url => probeWebSocket(url, 'Nostr', 4000))).then(list => {
+    const okList = list.filter(r => r.ok);
+    const fastest = okList.length ? Math.min(...okList.map(r => r.ms)) : 4000;
+    return {
+      label: `Nostr(${okList.length}/${list.length})`,
+      ok: okList.length > 0,
+      ms: fastest
+    };
+  });
+
   const probes = [
-    { key: 'mqtt_A', code: 'A', mode: 'relay', p: probeWebSocket('wss://lab-mqtt.arducamp.com:443/mqtt', 'MQTT(443)') },
-    { key: 'mqtt_E', code: 'E', mode: 'relay', p: probeWebSocket('wss://broker.emqx.io:8084/mqtt', 'MQTT(EMQX)') },
-    { key: 'mqtt_H', code: 'H', mode: 'relay', p: probeWebSocket('wss://broker.hivemq.com:8884/mqtt', 'MQTT(HiveMQ)') },
-    { key: 'mqtt_M', code: 'M', mode: 'relay', p: probeWebSocket('wss://test.mosquitto.org:8081', 'MQTT(Mosq)') },
-    { key: 'nostr',  code: null, mode: 'trystero', p: Promise.any([
-      probeWebSocket('wss://relay.damus.io', 'Nostr(443)').then(r => r.ok ? r : Promise.reject(r)),
-      probeWebSocket('wss://nos.lol', 'Nostr(443)').then(r => r.ok ? r : Promise.reject(r))
-    ]).catch(() => ({ label: 'Nostr(443)', ok: false, ms: 4000 })) },
-    { key: 'peerjs', code: null, mode: 'p2p', p: probeWebSocket(`wss://0.peerjs.com/peerjs?key=peerjs&id=${probeId}&token=probe`, 'PeerJS(443)') }
+    ...MQTT_BROKERS.map(br => ({
+      key: `mqtt_${br.code}`, code: br.code, mode: 'relay',
+      p: probeMqttPubSub(br, 4500)
+    })),
+    { key: 'nostr', code: null, mode: 'trystero', p: nostrProbe },
+    {
+      key: 'peerjs', code: null, mode: 'p2p',
+      p: probeWebSocket(`wss://0.peerjs.com/peerjs?key=peerjs&id=${probeId}&token=probe`, 'PeerJS(443)', 4000)
+    }
   ];
 
   const results = await Promise.all(probes.map(async x => ({ ...x, res: await x.p })));
@@ -1042,35 +1211,81 @@ async function runNetworkDiagnostics() {
 
   if (bestMqtt) {
     net.preferredMqttCode = bestMqtt.code;
-    setTransportMode('relay');
-    showToast(`最適経路: ⚡安定リレー (${bestMqtt.label} ${bestMqtt.ms}ms) を自動選択！`);
+    setTransportMode('auto');
+    showToast(`診断完了: ${bestMqtt.label} (${bestMqtt.ms}ms) 良好！自動モード推奨`);
+  } else if (peerOk) {
+    setTransportMode('auto');
+    showToast('MQTT不可・PeerJS(443)疎通OK！自動モード推奨');
   } else if (nostrOk) {
     setTransportMode('trystero');
-    showToast('最適経路: 🌐分散P2P (Nostr 443) を自動選択！');
-  } else if (peerOk) {
-    setTransportMode('p2p');
-    showToast('最適経路: 🔗直接P2P (PeerJS) を自動選択！');
+    showToast('最適経路: 🌐 分散P2P (Nostr 0.27) を自動選択！');
   } else {
-    showToast('外部通信がブロックされています。🖥️2タブテストをご利用ください。', 'border-rose-400 text-rose-200');
+    setTransportMode('local');
+    showToast('外部通信がブロックされています。🖥️ 2タブ専用をご利用ください。', 'border-rose-400 text-rose-200');
   }
-  btn.disabled = false; btn.textContent = '🔍 通信診断 (3秒)';
+  btn.disabled = false; btn.textContent = '🔍 通信診断（実Pub/Sub・最大5秒）';
 }
 
-// --- Strict Network Cleanup (Prevents "worked once then timed out") ---
-function cleanupNetwork() {
+// --- Strict Network Cleanup (With Session Generation Guard) ---
+function cleanupNetwork({ graceMs = 0 } = {}) {
+  net.sessionGen++;
   clearAllNetTimers();
-  if (net.mqttClient) { try { net.mqttClient.end(true); } catch (e) {} net.mqttClient = null; }
-  if (net.trysteroRoom) { try { net.trysteroRoom.leave(); } catch (e) {} net.trysteroRoom = null; net.trysteroSend = null; }
-  if (net.conn) { try { net.conn.close(); } catch (e) {} net.conn = null; }
-  if (net.peer) { try { net.peer.destroy(); } catch (e) {} net.peer = null; }
-  if (net.bc) { try { net.bc.close(); } catch (e) {} net.bc = null; }
+  if (net.heartbeatInterval) { clearInterval(net.heartbeatInterval); net.heartbeatInterval = null; }
+  if (net.rematchRetryInterval) { clearInterval(net.rematchRetryInterval); net.rematchRetryInterval = null; }
+
+  if (net.racingMqttClients && net.racingMqttClients.length) {
+    net.racingMqttClients.forEach(c => { try { c.end(true); } catch (e) {} });
+    net.racingMqttClients = [];
+  }
+
+  const oldMqtt = net.mqttClient; net.mqttClient = null;
+  const oldRoom = net.trysteroRoom; net.trysteroRoom = null; net.trysteroSend = null;
+  const oldConn = net.conn; net.conn = null;
+  const oldPeer = net.peer; net.peer = null;
+  const oldBc = net.bc; net.bc = null;
+
   net.connected = false;
   net.role = 'offline';
+  net.handshakeState = 'idle';
+  net.activeChannel = null;
+  net.pendingChannel = null;
+  net.peerClientId = null;
+  net.mqttBroker = null;
+  net.mqttSubTopic = '';
+  net.mqttPubTopic = '';
   net.rematchReqLocal = false;
   net.rematchReqRemote = false;
+  net.byeSent = false;
   net.remoteInput = { mx: 0, mz: 0, dash: false };
+
   $('host-waiting-box').classList.add('hidden');
   $('online-status-panel').classList.add('hidden');
+
+  if (oldBc) { try { oldBc.close(); } catch (e) {} }
+
+  const closeTransports = () => {
+    if (oldMqtt) { try { oldMqtt.end(true); } catch (e) {} }
+    if (oldConn) { try { oldConn.close(); } catch (e) {} }
+    if (oldPeer) { try { oldPeer.destroy(); } catch (e) {} }
+  };
+
+  if (graceMs > 0) {
+    if (oldRoom) {
+      net.trysteroLeavePromise = new Promise(resolve => {
+        setTimeout(() => {
+          Promise.resolve(oldRoom.leave()).catch(() => {}).finally(resolve);
+        }, graceMs);
+      });
+    }
+    if (oldMqtt || oldConn || oldPeer) {
+      setTimeout(closeTransports, graceMs);
+    }
+  } else {
+    closeTransports();
+    if (oldRoom) {
+      net.trysteroLeavePromise = Promise.resolve(oldRoom.leave()).catch(() => {});
+    }
+  }
 }
 
 function showDisconnectModal(reason) {
@@ -1083,51 +1298,123 @@ function showDisconnectModal(reason) {
   $('disconnect-modal').classList.remove('hidden'); $('disconnect-modal').classList.add('flex');
 }
 
-function sendNet(obj) {
-  if (!obj) return;
+function sendNetOn(channel, obj) {
+  if (!obj || !channel) return;
   const payload = { ...obj, from: net.myClientId };
   try {
-    if (net.transport === 'relay' && net.mqttClient && net.mqttClient.connected) {
-      net.mqttClient.publish(net.mqttTopic, JSON.stringify(payload), { qos: 0 });
-    } else if (net.transport === 'trystero' && net.trysteroSend) {
+    if (channel === 'relay' && net.mqttClient && net.mqttClient.connected && net.mqttPubTopic) {
+      net.mqttClient.publish(net.mqttPubTopic, JSON.stringify(payload), { qos: 0 });
+    } else if (channel === 'trystero' && net.trysteroSend) {
       net.trysteroSend(payload);
-    } else if (net.transport === 'p2p' && net.conn && net.conn.open) {
+    } else if (channel === 'p2p' && net.conn && net.conn.open) {
       net.conn.send(payload);
-    } else if (net.transport === 'local' && net.bc) {
+    } else if (channel === 'local' && net.bc) {
       net.bc.postMessage(payload);
     }
   } catch (e) {}
 }
 
-function handleNetMessage(msg) {
+function sendNet(obj) {
+  const ch = net.activeChannel || (net.transport !== 'auto' ? net.transport : null);
+  if (ch) sendNetOn(ch, obj);
+}
+
+function lockActiveChannel(winnerCh) {
+  net.activeChannel = winnerCh;
+  if (winnerCh !== 'relay') {
+    if (net.racingMqttClients && net.racingMqttClients.length) {
+      net.racingMqttClients.forEach(c => { try { c.end(true); } catch (e) {} });
+      net.racingMqttClients = [];
+    }
+    const mc = net.mqttClient; net.mqttClient = null;
+    net.mqttBroker = null; net.mqttSubTopic = ''; net.mqttPubTopic = '';
+    if (mc) { try { mc.end(true); } catch (e) {} }
+  }
+  if (winnerCh !== 'p2p') {
+    const c = net.conn; net.conn = null;
+    const p = net.peer; net.peer = null;
+    if (c) { try { c.close(); } catch (e) {} }
+    if (p) { try { p.destroy(); } catch (e) {} }
+  }
+  if (winnerCh !== 'local') {
+    const bc = net.bc; net.bc = null;
+    if (bc) { try { bc.close(); } catch (e) {} }
+  }
+  if (winnerCh !== 'trystero') {
+    const r = net.trysteroRoom; net.trysteroRoom = null; net.trysteroSend = null;
+    if (r) { net.trysteroLeavePromise = Promise.resolve(r.leave()).catch(() => {}); }
+  }
+}
+
+function handleNetMessage(msg, channel) {
   if (!msg || !msg.type) return;
   if (msg.from && msg.from === net.myClientId) return; // Ignore own echoed messages
+  if (net.connected && net.activeChannel && channel && channel !== net.activeChannel) return;
   net.lastMsgReceived = performance.now();
 
   if (msg.type === 'HOST_BEACON' && net.role === 'guest' && !net.connected) {
-    sendNet({ type: 'JOIN' });
+    sendNetOn(channel, { type: 'JOIN' });
   } else if (msg.type === 'JOIN' && net.role === 'host') {
-    // Always reply WELCOME upon EVERY JOIN (handles dropped first WELCOME)
-    sendNet({ type: 'WELCOME' });
+    if (!net.connected) {
+      if (net.handshakeState === 'idle' || net.pendingChannel === channel) {
+        const isFirst = net.handshakeState === 'idle';
+        net.handshakeState = 'welcoming';
+        net.pendingChannel = channel;
+        net.peerClientId = msg.from;
+        sendNetOn(channel, { type: 'WELCOME' });
+        if (isFirst) {
+          diagLog(`ゲスト参加(JOIN/${channel})受信 -> WELCOME送信、ACK待機中...`);
+          const gen = net.sessionGen;
+          let tries = 0;
+          const retryId = addInterval(() => {
+            if (gen !== net.sessionGen || net.connected || net.handshakeState !== 'welcoming') {
+              clearInterval(retryId);
+              return;
+            }
+            tries++;
+            if (tries > 16) {
+              clearInterval(retryId);
+              net.handshakeState = 'idle';
+              net.pendingChannel = null;
+              net.peerClientId = null;
+              diagLog('WELCOME応答(ACK)タイムアウト -> 待機状態へ復帰');
+              return;
+            }
+            sendNetOn(channel, { type: 'WELCOME' });
+          }, 500);
+        }
+      }
+    } else if (channel === net.activeChannel && msg.from === net.peerClientId) {
+      sendNetOn(channel, { type: 'WELCOME' });
+    }
+  } else if (msg.type === 'WELCOME' && net.role === 'guest') {
+    sendNetOn(channel, { type: 'ACK' });
     if (!net.connected) {
       net.connected = true;
+      net.handshakeState = 'connected';
+      const gen = net.sessionGen;
+      lockActiveChannel(channel);
       clearAllNetTimers();
-      diagLog('ゲスト参加(JOIN)受信 -> WELCOME送信＆試合開始！');
+      diagLog(`ホスト応答(WELCOME/${channel})受信 -> ACK送信＆試合開始！`);
+      $('online-status-panel').classList.add('hidden');
+      setTimeout(() => {
+        if (gen === net.sessionGen && net.connected) sendNetOn(channel, { type: 'ACK' });
+      }, 120);
+      startMatch('online');
+    }
+  } else if (msg.type === 'ACK' && net.role === 'host') {
+    if (!net.connected) {
+      net.connected = true;
+      net.handshakeState = 'connected';
+      lockActiveChannel(channel);
+      clearAllNetTimers();
+      diagLog(`ゲストACK(${channel})受信 -> 3ウェイハンドシェイク完了＆試合開始！`);
       $('host-waiting-box').classList.add('hidden');
       $('online-status-panel').classList.add('hidden');
       startMatch('online');
     }
-  } else if (msg.type === 'WELCOME' && net.role === 'guest') {
-    sendNet({ type: 'ACK' });
-    if (!net.connected) {
-      net.connected = true;
-      clearAllNetTimers();
-      diagLog('ホスト応答(WELCOME)受信 -> ACK送信＆試合開始！');
-      $('online-status-panel').classList.add('hidden');
-      startMatch('online');
-    }
   } else if (msg.type === 'ping') {
-    sendNet({ type: 'pong', t: msg.t });
+    sendNetOn(channel || net.activeChannel, { type: 'pong', t: msg.t });
   } else if (msg.type === 'pong') {
     net.pingMs = Math.max(1, Math.round(performance.now() - msg.t));
     $('hud-ping-val').textContent = `${net.pingMs} ms`;
@@ -1138,307 +1425,673 @@ function handleNetMessage(msg) {
     if (msg.act === 'kick') performKick(1, msg.p, msg.drv, msg.ax, msg.az);
     else if (msg.act === 'dive') performDive(1, msg.mx, msg.mz);
   } else if (msg.type === 'snap' && net.role === 'guest') {
-    ball.pos.set(msg.b[0], msg.b[1], msg.b[2]);
+    const prevPhase = state.phase;
+    const snapJump = (prevPhase !== 'serve_wait' && msg.ph === 'serve_wait') ||
+                     Math.hypot(msg.b[0] - ball.pos.x, msg.b[2] - ball.pos.z) > 3.5;
+    ball.targetPos.set(msg.b[0], msg.b[1], msg.b[2]);
     ball.vel.set(msg.bv[0], msg.bv[1], msg.bv[2]);
     ball.isDrive = !!msg.drv;
-    players[0].pos.set(msg.p0[0], 0, msg.p0[1]); players[0].facing = msg.p0[2]; players[0].miyabi = msg.p0[3];
-    players[1].pos.set(msg.p1[0], 0, msg.p1[1]); players[1].facing = msg.p1[2]; players[1].miyabi = msg.p1[3]; players[1].stamina = msg.p1[4];
+    ball.driveCurveX = msg.dcx || 0;
+    if (snapJump) {
+      ball.pos.copy(ball.targetPos);
+      trailPoints = [];
+    }
+    const applyP = (p, arr, isP1) => {
+      if (!arr || arr.length < 4) return;
+      const d = Math.hypot(arr[0] - p.pos.x, arr[1] - p.pos.z);
+      p.targetPos.set(arr[0], 0, arr[1]);
+      p.targetFacing = arr[2];
+      p.miyabi = arr[3];
+      if (isP1 && typeof arr[4] === 'number') p.stamina = arr[4];
+      p.isDiving = !!(isP1 ? arr[5] : arr[4]);
+      const kicking = !!(isP1 ? arr[6] : arr[5]);
+      if (kicking && p.kickAnim <= 0) p.kickAnim = 0.16;
+      if (snapJump || d > 3.5) {
+        p.pos.copy(p.targetPos);
+        p.facing = p.targetFacing;
+        p.mesh.rotation.y = p.facing;
+      }
+    };
+    applyP(players[0], msg.p0, false);
+    applyP(players[1], msg.p1, true);
     state.score = msg.sc; state.rally = msg.rl; state.sideTouches = msg.st; state.phase = msg.ph;
+    if (typeof msg.mr === 'number') state.maxRally = msg.mr;
+    if (typeof msg.dc === 'number') state.driveCount = msg.dc;
     updateHUD();
   } else if (msg.type === 'fx' && net.role === 'guest') {
     const pos = new THREE.Vector3(msg.pos[0], msg.pos[1], msg.pos[2]);
-    if (msg.kind === 'drive') { sound.playDrive(); spawnBurst(pos, 0xd946ef, 20); hitstopTimer = 0.08; shakeIntensity = 0.35; showCutIn('雅・剛蹴', 'MIYABI DRIVE!!', 'text-fuchsia-300'); }
-    else { sound.playKick(0.6); spawnBurst(pos, 0xe5c158, 10); }
+    if (msg.kind === 'drive') {
+      sound.playDrive(); spawnBurst(pos, 0xd946ef, 20); hitstopTimer = 0.08; shakeIntensity = 0.35;
+      showCutIn('雅・剛蹴', 'MIYABI DRIVE!!', 'text-fuchsia-300');
+      if (players[msg.pIdx]) players[msg.pIdx].kickAnim = 0.22;
+    } else if (msg.kind === 'dive') {
+      sound.playDive();
+      if (players[msg.pIdx]) players[msg.pIdx].diveTimer = 0.36;
+    } else if (msg.kind === 'tree') {
+      sound.playTreeBounce(); spawnBurst(pos, 0xffb7c5, 10);
+    } else {
+      sound.playKick(0.6); spawnBurst(pos, 0xe5c158, 10);
+      if (players[msg.pIdx]) players[msg.pIdx].kickAnim = 0.22;
+    }
   } else if (msg.type === 'point' && net.role === 'guest') {
-    state.score = msg.score; sound.playPoint();
+    state.score = [...msg.score];
+    if (typeof msg.maxRally === 'number') state.maxRally = msg.maxRally;
+    if (typeof msg.driveCount === 'number') state.driveCount = msg.driveCount;
+    sound.playPoint();
     showCutIn(msg.winnerIdx === 0 ? '蒼龍 得点！' : '朱雀 得点！', msg.reason, msg.winnerIdx === 0 ? 'text-cyan-300' : 'text-rose-400');
-    if (msg.isOver) setTimeout(() => showResultModal(msg.winnerIdx), 1100);
+    if (msg.isOver) {
+      state.phase = 'gameover';
+      const g = net.sessionGen;
+      setTimeout(() => {
+        if (g === net.sessionGen && state.phase === 'gameover') showResultModal(msg.winnerIdx);
+      }, 1100);
+    }
     updateHUD();
   } else if (msg.type === 'emote') {
     showEmoteBubble(msg.pIdx, msg.idx);
   } else if (msg.type === 'rematch') {
+    if (state.phase !== 'gameover') return;
+    if (typeof msg.matchNum === 'number' && msg.matchNum !== state.matchNum) return;
     net.rematchReqRemote = true;
-    if (net.rematchReqLocal) startMatch('online');
-    else showToast('相手が「もう一度対戦」を希望しています！');
+    if (net.rematchReqLocal) {
+      if (net.role === 'host') {
+        const nextNum = state.matchNum + 1;
+        sendNet({ type: 'rematch_start', matchNum: nextNum });
+        const g = net.sessionGen;
+        setTimeout(() => { if (g === net.sessionGen && net.connected) sendNet({ type: 'rematch_start', matchNum: nextNum }); }, 150);
+        startMatch('online', nextNum);
+      } else {
+        $('rematch-status').textContent = '再戦を開始しています...';
+        $('rematch-status').classList.remove('hidden');
+        sendNet({ type: 'rematch', matchNum: state.matchNum });
+      }
+    } else {
+      $('rematch-status').textContent = '相手が再戦を希望しています！「もう一度対戦」を押すと開始します';
+      $('rematch-status').classList.remove('hidden');
+      showToast('相手が「もう一度対戦」を希望しています！');
+    }
+  } else if (msg.type === 'rematch_start' && net.role === 'guest') {
+    if (typeof msg.matchNum !== 'number' || msg.matchNum > state.matchNum) {
+      startMatch('online', msg.matchNum);
+    }
   } else if (msg.type === 'bye') {
     showDisconnectModal('相手が対戦から退出しました。');
   }
 }
 
-// --- MODE A: MQTT over WSS Relay (with Self-Loopback Test & Stateless Retry) ---
-async function startMqttHost(orderIdx = 0, brokerOrder = null) {
-  try { await ensureMqttLoaded(); } catch (e) {
-    setOnlineStatus('MQTTライブラリの読込に失敗しました', true, false);
-    diagLog('ERROR: MQTT.js 読込不可'); return;
-  }
-  if (!brokerOrder) {
-    brokerOrder = [...MQTT_BROKERS];
-    if (net.preferredMqttCode) {
-      brokerOrder.sort((a, b) => (a.code === net.preferredMqttCode ? -1 : b.code === net.preferredMqttCode ? 1 : 0));
-    }
-  }
-  if (orderIdx >= brokerOrder.length) {
-    setOnlineStatus('全MQTTリレーに接続できませんでした。「🔍 通信診断」をお試しください。', true, false);
-    diagLog('ERROR: 全4ブローカー接続失敗'); return;
-  }
+// --- MODE A: MQTT over WSS Relay (3-Broker Parallel Race & Directional Topics) ---
+function raceMqttBrokers(code4, gen) {
+  return new Promise((resolve, reject) => {
+    if (!window.mqtt) { reject(new Error('MQTT未読込')); return; }
+    let settled = false;
+    let failedCount = 0;
+    const clients = [];
+    net.racingMqttClients = clients;
+    const t0 = performance.now();
 
-  const br = brokerOrder[orderIdx];
-  const code4 = Math.random().toString(36).substring(2, 6).toUpperCase();
-  net.roomId = `${br.code}-${code4}`;
-  net.mqttTopic = `ekemari/v3/${net.roomId}`;
-  net.role = 'host';
-  setOnlineStatus(`リレー接続＆疎通テスト中 (${br.name})...`);
-  diagLog(`${br.name} (${br.url}) へ接続中...`);
+    const failTm = addTimeout(() => {
+      if (settled) return;
+      settled = true;
+      clients.forEach(c => { try { c.end(true); } catch (e) {} });
+      net.racingMqttClients = [];
+      reject(new Error('全3ブローカーが応答しませんでした'));
+    }, 5500);
 
-  const client = window.mqtt.connect(br.url, { connectTimeout: 5000, reconnectPeriod: 0, clientId: `ekm_h_${Math.random().toString(16).slice(2, 8)}` });
-  net.mqttClient = client;
-  let loopbackDone = false;
+    MQTT_BROKERS.forEach(br => {
+      const roomId = `${br.code}-${code4}`;
+      const subTopic = `ekemari/v4/${roomId}/g2h`;
+      const pubTopic = `ekemari/v4/${roomId}/h2g`;
+      let client = null;
+      let localFailed = false;
 
-  const failTimer = addTimeout(() => {
-    if (!loopbackDone) {
-      try { client.end(true); } catch (e) {}
-      diagLog(`${br.name} タイムアウト -> 次のブローカーへ`);
-      startMqttHost(orderIdx + 1, brokerOrder);
-    }
-  }, 5500);
+      const markFail = () => {
+        if (localFailed || settled) return;
+        localFailed = true;
+        try { if (client) client.end(true); } catch (e) {}
+        failedCount++;
+        if (failedCount >= MQTT_BROKERS.length && !settled) {
+          settled = true;
+          clearTimeout(failTm);
+          net.racingMqttClients = [];
+          reject(new Error('全3ブローカー接続失敗'));
+        }
+      };
 
-  client.on('connect', () => {
-    diagLog(`${br.name} 接続成功 -> 自己ループバックテスト実行...`);
-    client.subscribe(net.mqttTopic, err => {
-      if (err) { diagLog('購読失敗: ' + err.message); return; }
-      client.publish(net.mqttTopic, JSON.stringify({ type: 'LOOPBACK', from: net.myClientId }));
+      try {
+        diagLog(`${br.name} (${br.url}) へ並列接続中...`);
+        client = window.mqtt.connect(br.url, {
+          connectTimeout: 4500,
+          reconnectPeriod: 0,
+          clean: true,
+          keepalive: 30,
+          clientId: `ekm_h_${br.code}_${Math.random().toString(16).slice(2, 8)}`
+        });
+        clients.push(client);
+
+        const onMsg = (_t, payload) => {
+          if (settled || gen !== net.sessionGen) {
+            client.removeListener('message', onMsg);
+            return;
+          }
+          let msg; try { msg = JSON.parse(payload.toString()); } catch (e) { return; }
+          if (msg.type === 'LOOPBACK' && msg.from === net.myClientId) {
+            settled = true;
+            clearTimeout(failTm);
+            client.removeListener('message', onMsg);
+            clients.forEach(c => { if (c !== client) { try { c.end(true); } catch (e) {} } });
+            net.racingMqttClients = [];
+            resolve({
+              broker: br,
+              client,
+              roomId,
+              subTopic,
+              pubTopic,
+              ms: Math.round(performance.now() - t0)
+            });
+          }
+        };
+
+        client.on('connect', () => {
+          if (settled || gen !== net.sessionGen) { try { client.end(true); } catch (e) {} return; }
+          client.subscribe(subTopic, err => {
+            if (err) { markFail(); return; }
+            client.publish(subTopic, JSON.stringify({ type: 'LOOPBACK', from: net.myClientId }), { qos: 0 });
+          });
+        });
+        client.on('message', onMsg);
+        client.on('error', markFail);
+      } catch (e) { markFail(); }
     });
   });
+}
+
+function attachMqttClientHandlers(client, br, subTopic, pubTopic, gen, isAuto) {
+  net.mqttClient = client;
+  net.mqttBroker = br;
+  net.mqttSubTopic = subTopic;
+  net.mqttPubTopic = pubTopic;
 
   client.on('message', (_t, payload) => {
+    if (gen !== net.sessionGen) return;
     let msg; try { msg = JSON.parse(payload.toString()); } catch (e) { return; }
-    if (msg.type === 'LOOPBACK' && msg.from === net.myClientId && !loopbackDone) {
-      loopbackDone = true;
-      clearTimeout(failTimer);
-      diagLog(`✅ 自己ループバック成功！部屋 ${net.roomId} 準備完了`);
-      $('host-room-id-display').textContent = net.roomId;
-      $('host-waiting-subtitle').textContent = `⚡ 安定リレー(${br.name}) 待機中...`;
-      $('host-waiting-box').classList.remove('hidden');
-      setOnlineStatus('相手の参加を待っています...');
-      addInterval(() => { if (!net.connected) sendNet({ type: 'HOST_BEACON' }); }, 1200);
-      return;
-    }
-    handleNetMessage(msg);
+    if (msg.type === 'LOOPBACK') return;
+    handleNetMessage(msg, 'relay');
   });
 
-  client.on('error', () => {
-    if (!loopbackDone) {
-      clearTimeout(failTimer);
-      try { client.end(true); } catch (e) {}
-      startMqttHost(orderIdx + 1, brokerOrder);
+  client.on('error', e => {
+    if (gen !== net.sessionGen) return;
+    diagLog(`MQTTエラー(${br.name}): ${e?.message || '接続失敗'}`);
+    if (!net.connected && !isAuto) {
+      setOnlineStatus('リレー接続に失敗しました', true, true);
+    }
+  });
+
+  client.on('close', () => {
+    if (gen !== net.sessionGen) return;
+    if (state.phase !== 'menu' && net.activeChannel === 'relay') {
+      showDisconnectModal('MQTTリレーとの接続が切断されました。');
     }
   });
 }
 
-async function startMqttGuest(roomId) {
-  try { await ensureMqttLoaded(); } catch (e) {
-    setOnlineStatus('MQTTライブラリの読込に失敗しました', true, false); return;
+async function startMqttHost(gen) {
+  net.role = 'host';
+  setOnlineStatus('MQTT 3ブローカー並列レース＆実Pub/Subテスト中...');
+  diagLog('MQTT(HOST): EMQX / HiveMQ / Mosquitto 並列レース開始...');
+  try {
+    await ensureMqttLoaded();
+    if (gen !== net.sessionGen) return;
+    const res = await raceMqttBrokers(genRoomCode(4), gen);
+    if (gen !== net.sessionGen) { try { res.client.end(true); } catch (e) {} return; }
+    net.roomId = res.roomId;
+    attachMqttClientHandlers(res.client, res.broker, res.subTopic, res.pubTopic, gen, false);
+    diagLog(`✅ ${res.broker.name} 実Pub/Sub勝利 (${res.ms}ms) -> Room: ${net.roomId}`);
+    $('host-room-id-display').textContent = net.roomId;
+    $('host-waiting-subtitle').textContent = `⚡ MQTTリレー(${res.broker.name}) 待機中...`;
+    $('host-waiting-box').classList.remove('hidden');
+    setOnlineStatus('相手の参加を待っています...');
+    addInterval(() => {
+      if (gen === net.sessionGen && !net.connected) sendNetOn('relay', { type: 'HOST_BEACON' });
+    }, 1200);
+  } catch (e) {
+    if (gen !== net.sessionGen) return;
+    setOnlineStatus('全3 MQTTリレーに接続できませんでした。「🔍 通信診断」をお試しください。', true, true);
+    diagLog('ERROR: ' + (e.message || 'MQTT接続失敗'));
   }
-  const prefix = roomId.charAt(0).toUpperCase();
+}
+
+async function startMqttGuestLeg(roomId, gen, isAuto) {
+  const upperId = roomId.toUpperCase();
+  try { await ensureMqttLoaded(); } catch (e) {
+    if (gen !== net.sessionGen) return;
+    diagLog('MQTT.js読込失敗');
+    if (!isAuto) setOnlineStatus('MQTTライブラリの読込に失敗しました', true, true);
+    return;
+  }
+  if (gen !== net.sessionGen) return;
+
+  const prefix = upperId.charAt(0);
   const br = MQTT_BROKERS.find(b => b.code === prefix) || MQTT_BROKERS[0];
-  net.roomId = roomId; net.mqttTopic = `ekemari/v3/${roomId}`; net.role = 'guest';
-  setOnlineStatus(`リレー(${br.name})へ接続中...`);
-  diagLog(`${br.name} へ接続試行 (Room: ${roomId})`);
+  const subTopic = `ekemari/v4/${upperId}/h2g`;
+  const pubTopic = `ekemari/v4/${upperId}/g2h`;
+  if (!isAuto) {
+    net.roomId = upperId;
+    net.role = 'guest';
+    setOnlineStatus(`MQTTリレー(${br.name})へ接続中...`);
+  }
+  diagLog(`MQTT(${br.name}) へ接続試行 (Room: ${upperId})`);
 
-  const client = window.mqtt.connect(br.url, { connectTimeout: 6500, reconnectPeriod: 0, clientId: `ekm_g_${Math.random().toString(16).slice(2, 8)}` });
-  net.mqttClient = client;
+  const client = window.mqtt.connect(br.url, {
+    connectTimeout: 6500,
+    reconnectPeriod: 0,
+    clean: true,
+    keepalive: 30,
+    clientId: `ekm_g_${Math.random().toString(16).slice(2, 8)}`
+  });
+  attachMqttClientHandlers(client, br, subTopic, pubTopic, gen, isAuto);
 
-  let remain = 30;
-  addInterval(() => {
-    if (net.connected) return;
-    remain--;
-    if (remain > 0) $('online-status-bar').textContent = `ホスト応答待ち... (残り${remain}秒)`;
-    else {
-      cleanupNetwork();
-      setOnlineStatus('ホストから応答がありませんでした（ID確認・ホスト待機中か確認）', true, false);
-      diagLog('30秒タイムアウト: ホスト未応答');
-    }
-  }, 1000);
+  if (!isAuto) {
+    let remain = 30;
+    addInterval(() => {
+      if (gen !== net.sessionGen || net.connected) return;
+      remain--;
+      if (remain > 0) $('online-status-bar').textContent = `ホスト応答待ち... (残り${remain}秒)`;
+      else {
+        cleanupNetwork();
+        setOnlineStatus('ホストから応答がありませんでした（ID確認・ホスト待機中か確認）', true, true);
+        diagLog('30秒タイムアウト: ホスト未応答');
+      }
+    }, 1000);
+  }
 
   client.on('connect', () => {
-    diagLog(`${br.name} 接続成功 -> JOIN送信開始 (0.8秒間隔)`);
-    client.subscribe(net.mqttTopic, () => {
-      sendNet({ type: 'JOIN' });
-      addInterval(() => { if (!net.connected) sendNet({ type: 'JOIN' }); }, 800);
+    if (gen !== net.sessionGen) { try { client.end(true); } catch (e) {} return; }
+    diagLog(`MQTT(${br.name}) 接続成功 -> JOIN送信開始`);
+    client.subscribe(subTopic, err => {
+      if (err) { diagLog('購読失敗: ' + err.message); return; }
+      sendNetOn('relay', { type: 'JOIN' });
+      addInterval(() => {
+        if (gen === net.sessionGen && !net.connected) sendNetOn('relay', { type: 'JOIN' });
+      }, 700);
     });
   });
-  client.on('message', (_t, payload) => { try { handleNetMessage(JSON.parse(payload.toString())); } catch (e) {} });
-  client.on('error', e => { diagLog('MQTTエラー: ' + (e.message || '接続失敗')); setOnlineStatus('リレー接続に失敗しました', true, false); });
 }
 
-// --- MODE B: Trystero (Port 443 Nostr WebRTC) ---
-async function startTrystero(role, roomId) {
+// --- MODE B: Trystero 0.27.0 (@trystero-p2p/nostr) ---
+async function startTrystero(role, roomId, gen) {
   net.role = role;
-  net.roomId = roomId || `N-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
-  setOnlineStatus('分散P2P (Trystero Nostr 443) 読込中...');
-  diagLog(`Trystero@0.20.1/nostr を読込中... Room: ${net.roomId}`);
+  net.roomId = roomId ? roomId.toUpperCase() : `N-${genRoomCode(4)}`;
+  setOnlineStatus('分散P2P (@trystero-p2p/nostr@0.27.0) 読込中...');
+  diagLog(`@trystero-p2p/nostr@0.27.0 を読込中... Room: ${net.roomId}`);
 
   try {
-    const { joinRoom } = await import('https://esm.sh/trystero@0.20.1/nostr');
-    const room = joinRoom({
-      appId: 'ekemari-versus-v3',
-      relayUrls: NOSTR_RELAYS,
-      rtcConfig: { iceServers: RTC_ICE_SERVERS }
-    }, `ekemari-v3-${net.roomId}`);
-    net.trysteroRoom = room;
-    const [sendMsg, getMsg] = room.makeAction('msg');
-    net.trysteroSend = sendMsg;
+    await net.trysteroLeavePromise;
+    if (gen !== net.sessionGen) return;
 
-    getMsg(data => handleNetMessage(data));
-    room.onPeerJoin(peerId => {
-      diagLog(`P2Pピア接続確立 (${peerId.slice(0, 6)}...) -> ハンドシェイク開始`);
+    const { joinRoom } = await import('https://esm.sh/@trystero-p2p/nostr@0.27.0');
+    if (gen !== net.sessionGen) return;
+
+    const room = joinRoom({
+      appId: 'suzukiiiiiiiiiiii.github.io/ekemari-v4',
+      identity: 'none',
+      relayConfig: {
+        urls: NOSTR_RELAYS,
+        warnOnRelayFailure: false
+      },
+      rtcConfig: { iceServers: RTC_ICE_SERVERS }
+    }, `ekemari-v4-${net.roomId}`);
+
+    net.trysteroRoom = room;
+    const msgAction = room.makeAction('msg');
+    net.trysteroSend = data => {
+      try {
+        const p = msgAction.send(data);
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+      } catch (e) {}
+    };
+
+    msgAction.onMessage(data => {
+      if (gen !== net.sessionGen) return;
+      handleNetMessage(data, 'trystero');
+    });
+    room.onError(err => {
+      if (gen !== net.sessionGen) return;
+      diagLog(`Nostr P2P通知: ${err?.code || ''} ${err?.message || err}`);
+    });
+    room.onPeerJoin(({ peerId }) => {
+      if (gen !== net.sessionGen) return;
+      const shortId = typeof peerId === 'string' ? peerId.slice(0, 6) : 'peer';
+      diagLog(`P2Pピア接続確立 (${shortId}...) -> ハンドシェイク開始`);
       if (net.role === 'host') {
-        sendNet({ type: 'HOST_BEACON' });
-        addInterval(() => { if (!net.connected) sendNet({ type: 'HOST_BEACON' }); }, 1000);
+        sendNetOn('trystero', { type: 'HOST_BEACON' });
+        addInterval(() => { if (gen === net.sessionGen && !net.connected) sendNetOn('trystero', { type: 'HOST_BEACON' }); }, 1000);
       } else {
-        sendNet({ type: 'JOIN' });
-        addInterval(() => { if (!net.connected) sendNet({ type: 'JOIN' }); }, 800);
+        sendNetOn('trystero', { type: 'JOIN' });
+        addInterval(() => { if (gen === net.sessionGen && !net.connected) sendNetOn('trystero', { type: 'JOIN' }); }, 700);
       }
     });
     room.onPeerLeave(() => {
-      if (state.phase !== 'menu') showDisconnectModal('相手とのP2P接続が切断されました。');
+      if (gen !== net.sessionGen) return;
+      if (state.phase !== 'menu' && net.activeChannel === 'trystero') {
+        showDisconnectModal('相手とのP2P接続が切断されました。');
+      }
     });
 
     if (role === 'host') {
       $('host-room-id-display').textContent = net.roomId;
-      $('host-waiting-subtitle').textContent = '🌐 分散P2P (Nostr 443) 待機中...';
+      $('host-waiting-subtitle').textContent = '🌐 分散P2P (Nostr 0.27) 待機中...';
       $('host-waiting-box').classList.remove('hidden');
       setOnlineStatus('相手の参加を待っています...');
-      diagLog('Nostrリレー待機開始');
+      diagLog(`Nostrリレー(${NOSTR_RELAYS.length}局)で待機開始`);
     } else {
       setOnlineStatus('Nostr経由でホストを検索中...');
       let remain = 25;
       addInterval(() => {
-        if (net.connected) return;
+        if (gen !== net.sessionGen || net.connected) return;
         remain--;
         if (remain > 0) $('online-status-bar').textContent = `分散P2P接続中... (残り${remain}秒)`;
         else {
           cleanupNetwork();
-          setOnlineStatus('分散P2P接続がタイムアウトしました。安定リレーをお試しください。', true, true);
+          setOnlineStatus('分散P2P接続がタイムアウトしました。自動モードをお試しください。', true, true);
           diagLog('25秒タイムアウト: P2P確立できず');
         }
       }, 1000);
     }
   } catch (e) {
-    diagLog('Trysteroエラー: ' + e.message);
-    setOnlineStatus('分散P2Pの初期化に失敗しました。安定リレーをお試しください。', true, true);
+    if (gen !== net.sessionGen) return;
+    diagLog('Trysteroエラー: ' + (e?.message || e));
+    setOnlineStatus('分散P2Pの初期化に失敗しました。自動モードをお試しください。', true, true);
   }
 }
 
-// --- MODE C: PeerJS Direct P2P (Fully Fixed) ---
-function attachPeerConnHandlers(conn, isHost) {
-  net.conn = conn;
-  // Register data listener IMMEDIATELY before waiting for open (prevents dropped first packet)
-  conn.on('data', data => handleNetMessage(data));
-  conn.on('close', () => { if (state.phase !== 'menu') showDisconnectModal('相手とのPeerJS接続が切断されました。'); });
-  conn.on('error', e => diagLog('DataConnエラー: ' + (e.message || e.type)));
+// --- MODE C: PeerJS Direct P2P (Port 443 + iceStateChanged + sessionGen + disconnected reconnect) ---
+function createPeerInstance(id, gen, onErrorCb) {
+  const opts = {
+    host: '0.peerjs.com',
+    port: 443,
+    path: '/',
+    secure: true,
+    config: { iceServers: RTC_ICE_SERVERS }
+  };
+  const peer = id ? new Peer(id, opts) : new Peer(opts);
+  let reconnectCount = 0;
 
-  // Monitor real WebRTC ICE state
-  if (conn.peerConnection) {
-    conn.peerConnection.oniceconnectionstatechange = () => {
-      const st = conn.peerConnection.iceConnectionState;
-      diagLog(`ICE状態: ${st}`);
-      if (st === 'failed') {
-        setOnlineStatus('WebRTC(ICE)接続失敗：NAT/FW制限の可能性があります。安定リレーへ切替してください。', true, true);
-      }
-    };
-  }
+  peer.on('disconnected', () => {
+    if (gen !== net.sessionGen || peer.destroyed || net.connected) return;
+    if (reconnectCount >= 3) {
+      diagLog('PeerJSシグナリング再接続上限に達しました');
+      return;
+    }
+    reconnectCount++;
+    diagLog(`PeerJSシグナリング切断 -> 再接続試行 (${reconnectCount}/3)...`);
+    addTimeout(() => {
+      if (gen !== net.sessionGen || peer.destroyed || net.connected) return;
+      try { peer.reconnect(); } catch (e) {}
+    }, 1000 * reconnectCount);
+  });
+
+  peer.on('error', e => {
+    if (gen !== net.sessionGen) return;
+    if (onErrorCb) onErrorCb(e);
+  });
+  return peer;
+}
+
+function attachPeerConnHandlers(conn, isHost, gen, isAuto) {
+  if (gen !== net.sessionGen) { try { conn.close(); } catch (e) {} return; }
+  net.conn = conn;
+  // Register listeners IMMEDIATELY before waiting for open
+  conn.on('data', data => {
+    if (gen !== net.sessionGen) return;
+    handleNetMessage(data, 'p2p');
+  });
+  conn.on('close', () => {
+    if (gen !== net.sessionGen) return;
+    if (state.phase !== 'menu' && net.activeChannel === 'p2p') {
+      showDisconnectModal('相手とのPeerJS接続が切断されました。');
+    }
+  });
+  conn.on('error', e => {
+    if (gen !== net.sessionGen) return;
+    diagLog('DataConnエラー: ' + (e?.message || e?.type || e));
+  });
+  conn.on('iceStateChanged', st => {
+    if (gen !== net.sessionGen) return;
+    diagLog(`PeerJS ICE状態: ${st}`);
+    if (st === 'failed' && !isAuto && !net.connected) {
+      setOnlineStatus('WebRTC(ICE)接続失敗：NAT/FW制限の可能性があります。自動モードへ切替してください。', true, true);
+    }
+  });
 
   const onOpen = () => {
+    if (gen !== net.sessionGen) return;
     diagLog('PeerJS DataChannel OPEN！ハンドシェイク開始');
     if (isHost) {
-      sendNet({ type: 'HOST_BEACON' });
-      addInterval(() => { if (!net.connected) sendNet({ type: 'HOST_BEACON' }); }, 1000);
+      sendNetOn('p2p', { type: 'HOST_BEACON' });
+      addInterval(() => { if (gen === net.sessionGen && !net.connected) sendNetOn('p2p', { type: 'HOST_BEACON' }); }, 1000);
     } else {
-      sendNet({ type: 'JOIN' });
-      addInterval(() => { if (!net.connected) sendNet({ type: 'JOIN' }); }, 800);
+      sendNetOn('p2p', { type: 'JOIN' });
+      addInterval(() => { if (gen === net.sessionGen && !net.connected) sendNetOn('p2p', { type: 'JOIN' }); }, 700);
     }
   };
-  // Fix classic PeerJS race condition where conn.open is already true
   if (conn.open) onOpen(); else conn.on('open', onOpen);
 }
 
-function startPeerHost() {
-  const id = `ekm3-${Math.random().toString(36).substring(2, 8)}`;
-  net.roomId = id; net.role = 'host';
-  setOnlineStatus('PeerJSシグナリング接続中...');
-  diagLog(`PeerJS新規ID作成: ${id}`);
-  const peer = new Peer(id, { config: { iceServers: RTC_ICE_SERVERS } });
+function startPeerHostLeg(peerId, gen, isAuto) {
+  if (!isAuto) {
+    net.roomId = peerId;
+    net.role = 'host';
+    setOnlineStatus('PeerJSシグナリング接続中...');
+  }
+  diagLog(`PeerJS待機ID作成: ${peerId}`);
+
+  const peer = createPeerInstance(peerId, gen, e => {
+    diagLog(`PeerJSエラー(${e.type})`);
+    if (!isAuto && !net.connected) {
+      setOnlineStatus(`PeerJSエラー(${e.type})。自動モードをお試しください。`, true, true);
+    }
+  });
   net.peer = peer;
 
   peer.on('open', () => {
-    $('host-room-id-display').textContent = id;
-    $('host-waiting-subtitle').textContent = '🔗 直接P2P (PeerJS) 待機中...';
-    $('host-waiting-box').classList.remove('hidden');
-    setOnlineStatus('P2P待機中（相手の接続待ち）...');
-    diagLog('PeerJSサーバー登録完了');
+    if (gen !== net.sessionGen) { try { peer.destroy(); } catch (e) {} return; }
+    diagLog('PeerJS(443)サーバー登録完了');
+    if (!isAuto) {
+      $('host-room-id-display').textContent = peerId;
+      $('host-waiting-subtitle').textContent = '🔗 直接P2P (PeerJS 443) 待機中...';
+      $('host-waiting-box').classList.remove('hidden');
+      setOnlineStatus('P2P待機中（相手の接続待ち）...');
+    }
   });
+
   peer.on('connection', conn => {
+    if (gen !== net.sessionGen || net.connected || (net.conn && net.conn.open)) {
+      try { conn.close(); } catch (e) {}
+      return;
+    }
     diagLog('ゲストからのP2P着信を受信');
-    attachPeerConnHandlers(conn, true);
-  });
-  peer.on('error', e => {
-    diagLog('PeerJSエラー: ' + e.type);
-    setOnlineStatus(`PeerJSエラー(${e.type})。安定リレーをお試しください。`, true, true);
+    attachPeerConnHandlers(conn, true, gen, isAuto);
   });
 }
 
-function startPeerGuest(roomId) {
-  net.roomId = roomId; net.role = 'guest';
-  setOnlineStatus('PeerJS P2P接続中...');
-  diagLog(`PeerJS接続試行: ${roomId}`);
-  const peer = new Peer({ config: { iceServers: RTC_ICE_SERVERS } });
+function startPeerGuestLeg(targetPeerId, gen, isAuto) {
+  if (!isAuto) {
+    net.roomId = targetPeerId;
+    net.role = 'guest';
+    setOnlineStatus('PeerJS P2P接続中...');
+  }
+  diagLog(`PeerJS接続試行: ${targetPeerId}`);
+
+  let peerUnavailableRetries = 0;
+  let dialed = false;
+
+  const peer = createPeerInstance(null, gen, e => {
+    if (e.type === 'peer-unavailable' && peerUnavailableRetries < 3 && !net.connected) {
+      peerUnavailableRetries++;
+      diagLog(`PeerJS相手待機中 -> 再試行 (${peerUnavailableRetries}/3)...`);
+      addTimeout(() => {
+        if (gen !== net.sessionGen || net.connected || peer.destroyed) return;
+        const conn = peer.connect(targetPeerId, { serialization: 'json', reliable: true });
+        attachPeerConnHandlers(conn, false, gen, isAuto);
+      }, 1400);
+      return;
+    }
+    diagLog(`PeerJS${isAuto ? '補助経路' : 'エラー'}(${e.type})`);
+    if (!isAuto && !net.connected) {
+      setOnlineStatus(`PeerJSエラー(${e.type})。自動モードへ切替できます。`, true, true);
+    }
+  });
   net.peer = peer;
 
-  let remain = 25;
+  if (!isAuto) {
+    let remain = 25;
+    addInterval(() => {
+      if (gen !== net.sessionGen || net.connected) return;
+      remain--;
+      if (remain > 0) $('online-status-bar').textContent = `PeerJS P2P接続中... (残り${remain}秒)`;
+      else {
+        cleanupNetwork();
+        diagLog('25秒タイムアウト (NAT/FW制限またはID不一致)');
+        setOnlineStatus('P2P接続がタイムアウトしました。自動モードへ切替してください。', true, true);
+      }
+    }, 1000);
+  }
+
+  peer.on('open', () => {
+    if (gen !== net.sessionGen || net.connected || dialed) return;
+    dialed = true;
+    diagLog('PeerJS登録完了 -> ホストへ発信中...');
+    const conn = peer.connect(targetPeerId, { serialization: 'json', reliable: true });
+    attachPeerConnHandlers(conn, false, gen, isAuto);
+  });
+}
+
+// --- MODE D: Same-Browser 2-Tab (BroadcastChannel) ---
+function startLocalBCLeg(role, roomId, gen, isAuto) {
+  const normId = roomId ? roomId.toUpperCase() : `L-${genRoomCode(4)}`;
+  if (!isAuto) {
+    net.role = role;
+    net.roomId = normId;
+  }
+  const chName = `${isAuto ? 'ekemari-auto' : 'ekemari-local'}-${normId}`;
+  const bc = new BroadcastChannel(chName);
+  net.bc = bc;
+  bc.onmessage = e => {
+    if (gen !== net.sessionGen) return;
+    handleNetMessage(e.data, 'local');
+  };
+
+  if (role === 'host') {
+    if (!isAuto) {
+      $('host-room-id-display').textContent = normId;
+      $('host-waiting-subtitle').textContent = '🖥️ 同一ブラウザ2タブ待機中 (別タブで参加)...';
+      $('host-waiting-box').classList.remove('hidden');
+      setOnlineStatus('同じブラウザの別タブで招待URLを開くかID参加してください');
+    }
+    diagLog(`BroadcastChannel待機: ${chName}`);
+    sendNetOn('local', { type: 'HOST_BEACON' });
+    addInterval(() => { if (gen === net.sessionGen && !net.connected) sendNetOn('local', { type: 'HOST_BEACON' }); }, 800);
+  } else {
+    if (!isAuto) setOnlineStatus('同一ブラウザ内のホストへ接続中...');
+    diagLog(`BroadcastChannel参加: ${chName}`);
+    sendNetOn('local', { type: 'JOIN' });
+    addInterval(() => { if (gen === net.sessionGen && !net.connected) sendNetOn('local', { type: 'JOIN' }); }, 600);
+  }
+}
+
+// --- MODE AUTO: MQTT Primary + PeerJS 443 + Same-Browser BroadcastChannel ---
+async function startAutoHost(gen) {
+  net.role = 'host';
+  setOnlineStatus('自動モード準備中 (MQTT 3ブローカー並列接続中)...');
+  diagLog('自動モード(HOST): MQTT 3ブローカー並列レース開始...');
+  const code4 = genRoomCode(4);
+  let roomId = '';
+  let mqttOk = false;
+
+  try {
+    await ensureMqttLoaded();
+    if (gen !== net.sessionGen) return;
+    const res = await raceMqttBrokers(code4, gen);
+    if (gen !== net.sessionGen) { try { res.client.end(true); } catch (e) {} return; }
+    roomId = res.roomId;
+    mqttOk = true;
+    attachMqttClientHandlers(res.client, res.broker, res.subTopic, res.pubTopic, gen, true);
+    diagLog(`✅ MQTT(${res.broker.name}) レース勝利 (${res.ms}ms) -> Room: ${roomId}`);
+    addInterval(() => {
+      if (gen === net.sessionGen && !net.connected) sendNetOn('relay', { type: 'HOST_BEACON' });
+    }, 1200);
+  } catch (e) {
+    if (gen !== net.sessionGen) return;
+    roomId = `P-${code4}`;
+    diagLog(`MQTT並列接続不可 (${e?.message || 'timeout'}) -> PeerJS + 2タブのみで待機 (${roomId})`);
+  }
+
+  if (gen !== net.sessionGen) return;
+  net.roomId = roomId;
+  $('host-room-id-display').textContent = roomId;
+  $('host-waiting-subtitle').textContent = mqttOk
+    ? `✨ 自動モード待機中 (MQTT:${net.mqttBroker.name} + PeerJS + 2タブ)`
+    : '✨ 自動モード待機中 (PeerJS + 2タブ)';
+  $('host-waiting-box').classList.remove('hidden');
+  setOnlineStatus('相手の参加を待っています...');
+
+  startLocalBCLeg('host', roomId, gen, true);
+  startPeerHostLeg(`ekm4-${roomId.toLowerCase()}`, gen, true);
+}
+
+async function startAutoGuest(roomId, gen) {
+  const upperId = roomId.toUpperCase();
+  net.role = 'guest';
+  net.roomId = upperId;
+  const hasMqtt = /^[EHM]-/.test(upperId);
+  setOnlineStatus('自動モード接続中 (MQTT / PeerJS / 2タブ 並列試行)...');
+  diagLog(`自動モード(GUEST): Room ${upperId} へ並列接続開始`);
+
+  let remain = 30;
   addInterval(() => {
-    if (net.connected) return;
+    if (gen !== net.sessionGen || net.connected) return;
     remain--;
-    if (remain > 0) $('online-status-bar').textContent = `PeerJS P2P接続中... (残り${remain}秒)`;
-    else {
+    if (remain > 0) {
+      $('online-status-bar').textContent = `ホスト応答待ち... (残り${remain}秒)`;
+    } else {
       cleanupNetwork();
-      diagLog('25秒タイムアウト (NAT/FW制限またはID不一致)');
-      setOnlineStatus('P2P接続がタイムアウトしました。安定リレーへ切替してください。', true, true);
+      setOnlineStatus('ホストから応答がありませんでした（ID確認・ホスト待機中か確認）', true, false);
+      diagLog('30秒タイムアウト: 全自動経路でホスト未応答');
     }
   }, 1000);
 
-  peer.on('open', () => {
-    diagLog('PeerJS登録完了 -> ホストへ発信中...');
-    const conn = peer.connect(roomId, { serialization: 'json', reliable: true });
-    attachPeerConnHandlers(conn, false);
-  });
-  peer.on('error', e => {
-    diagLog('PeerJSエラー: ' + e.type);
-    setOnlineStatus(`PeerJSエラー(${e.type})。安定リレーへ切替できます。`, true, true);
-  });
+  startLocalBCLeg('guest', upperId, gen, true);
+  if (hasMqtt) startMqttGuestLeg(upperId, gen, true);
+  startPeerGuestLeg(`ekm4-${upperId.toLowerCase()}`, gen, true);
 }
 
-// --- MODE D: Same-Browser 2-Tab Test (BroadcastChannel) ---
-function startLocalBC(role, roomId) {
-  net.role = role;
-  net.roomId = roomId || `L-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
-  const bc = new BroadcastChannel(`ekemari-local-${net.roomId}`);
-  net.bc = bc;
-  bc.onmessage = e => handleNetMessage(e.data);
+// --- Entry Points & Mode Helpers ---
+function startOnlineHost(mode = net.transport) {
+  sound.init();
+  cleanupNetwork();
+  $('online-diag-log').innerHTML = '';
+  setTransportMode(mode);
+  const gen = net.sessionGen;
+  net.lastAttempt = { mode, role: 'host', roomId: '' };
+  if (mode === 'auto') startAutoHost(gen);
+  else if (mode === 'relay') startMqttHost(gen);
+  else if (mode === 'trystero') startTrystero('host', null, gen);
+  else if (mode === 'p2p') startPeerHostLeg(`ekm4-${genRoomCode(6).toLowerCase()}`, gen, false);
+  else startLocalBCLeg('host', null, gen, false);
+}
 
-  if (role === 'host') {
-    $('host-room-id-display').textContent = net.roomId;
-    $('host-waiting-subtitle').textContent = '🖥️ 同一ブラウザ2タブ待機中 (別タブで参加)...';
-    $('host-waiting-box').classList.remove('hidden');
-    setOnlineStatus('同じブラウザの別タブで招待URLを開くかID参加してください');
-    diagLog(`BroadcastChannel作成: ${net.roomId}`);
-    addInterval(() => { if (!net.connected) sendNet({ type: 'HOST_BEACON' }); }, 800);
-  } else {
-    setOnlineStatus('同一ブラウザ内のホストへ接続中...');
-    diagLog(`BroadcastChannel参加: ${net.roomId}`);
-    sendNet({ type: 'JOIN' });
-    addInterval(() => { if (!net.connected) sendNet({ type: 'JOIN' }); }, 600);
-  }
+function startOnlineGuest(mode, roomId) {
+  sound.init();
+  cleanupNetwork();
+  $('online-diag-log').innerHTML = '';
+  setTransportMode(mode);
+  const gen = net.sessionGen;
+  net.lastAttempt = { mode, role: 'guest', roomId };
+  if (mode === 'auto') startAutoGuest(roomId, gen);
+  else if (mode === 'relay') startMqttGuestLeg(roomId, gen, false);
+  else if (mode === 'trystero') startTrystero('guest', roomId, gen);
+  else if (mode === 'p2p') startPeerGuestLeg(roomId, gen, false);
+  else startLocalBCLeg('guest', roomId, gen, false);
 }
 
 function parseRoomInput(raw) {
@@ -1449,29 +2102,67 @@ function parseRoomInput(raw) {
       const u = new URL(s.startsWith('http') ? s : 'https://x.io/' + s);
       const r = u.searchParams.get('room');
       const m = u.searchParams.get('net');
-      if (r) return { room: r, mode: ['relay', 'trystero', 'p2p', 'local'].includes(m) ? m : 'relay' };
+      if (r) {
+        const lower = r.toLowerCase();
+        const normR = (lower.startsWith('ekm3-') || lower.startsWith('ekm4-')) ? lower : r.toUpperCase();
+        const mode = ['auto', 'relay', 'trystero', 'p2p', 'local'].includes(m)
+          ? m
+          : (normR.startsWith('ekm') ? 'p2p' : normR.startsWith('N-') ? 'trystero' : normR.startsWith('L-') ? 'local' : 'auto');
+        return { room: normR, mode };
+      }
     }
   } catch (e) {}
-  if (s.toLowerCase().startsWith('ekm3-')) return { room: s.toLowerCase(), mode: 'p2p' };
+  const lower = s.toLowerCase();
+  if (lower.startsWith('ekm3-') || lower.startsWith('ekm4-')) return { room: lower, mode: 'p2p' };
   const up = s.toUpperCase();
   if (up.startsWith('N-')) return { room: up, mode: 'trystero' };
   if (up.startsWith('L-')) return { room: up, mode: 'local' };
-  return { room: up, mode: 'relay' };
+  if (up.startsWith('P-')) return { room: up, mode: 'auto' };
+  if (/^[EHM]-/.test(up)) return { room: up, mode: net.transport === 'relay' ? 'relay' : 'auto' };
+  return { room: up, mode: 'auto' };
 }
 
 function setTransportMode(mode) {
+  if (!['auto', 'relay', 'trystero', 'p2p', 'local'].includes(mode)) mode = 'auto';
   net.transport = mode;
-  const map = { relay: 'btn-mode-relay', trystero: 'btn-mode-trystero', p2p: 'btn-mode-p2p', local: 'btn-mode-local' };
-  const badges = { relay: 'WSS RELAY', trystero: 'NOSTR 443', p2p: 'PEERJS P2P', local: '2-TAB LOCAL' };
+  const map = {
+    auto: 'btn-mode-auto',
+    relay: 'btn-mode-relay',
+    trystero: 'btn-mode-trystero',
+    p2p: 'btn-mode-p2p',
+    local: 'btn-mode-local'
+  };
+  const badges = {
+    auto: 'AUTO (MQTT+P2P+2タブ)',
+    relay: 'MQTT RELAY',
+    trystero: 'NOSTR 0.27',
+    p2p: 'PEERJS 443',
+    local: '2-TAB LOCAL'
+  };
+  const hints = {
+    auto: '現在: 自動 (推奨)',
+    relay: '現在: MQTTリレー',
+    trystero: '現在: 分散P2P (Nostr)',
+    p2p: '現在: 直接P2P (PeerJS)',
+    local: '現在: 2タブ専用'
+  };
   Object.entries(map).forEach(([k, id]) => {
-    $(id).className = `ef-btn ${k === mode ? 'ef-btn-cyan' : 'text-white/80'} rounded-lg py-1.5 px-1 text-[10px] font-black leading-tight`;
+    const el = $(id);
+    if (el) el.className = `ef-btn ${k === mode ? 'ef-btn-cyan' : 'text-white/80'} rounded-lg py-1.5 px-1 text-[10px] font-black leading-tight`;
   });
   $('lobby-net-badge').textContent = badges[mode];
+  const hintEl = $('advanced-mode-hint');
+  if (hintEl) hintEl.textContent = hints[mode];
 }
 
 function returnToLobby() {
-  if (state.mode === 'online' && net.connected) sendNet({ type: 'bye' });
-  cleanupNetwork();
+  if (state.mode === 'online' && net.connected && !net.byeSent) {
+    net.byeSent = true;
+    sendNet({ type: 'bye' });
+    cleanupNetwork({ graceMs: 60 });
+  } else {
+    cleanupNetwork();
+  }
   state.phase = 'menu';
   $('hud-layer').classList.add('hidden'); $('hud-layer').classList.remove('flex');
   $('result-modal').classList.add('hidden'); $('result-modal').classList.remove('flex');
@@ -1525,6 +2216,13 @@ function bindEvents() {
     renderer.setSize(window.innerWidth, window.innerHeight);
   });
 
+  window.addEventListener('pagehide', () => {
+    if (state.mode === 'online' && net.connected && !net.byeSent) {
+      net.byeSent = true;
+      sendNet({ type: 'bye' });
+    }
+  });
+
   window.addEventListener('keydown', e => {
     if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
     keys[e.code] = true;
@@ -1574,29 +2272,18 @@ function bindEvents() {
   });
   $('btn-start-cpu').onclick = () => { cleanupNetwork(); startMatch('cpu'); };
   $('btn-run-diag').onclick = runNetworkDiagnostics;
+  $('btn-mode-auto').onclick = () => setTransportMode('auto');
   $('btn-mode-relay').onclick = () => setTransportMode('relay');
   $('btn-mode-trystero').onclick = () => setTransportMode('trystero');
   $('btn-mode-p2p').onclick = () => setTransportMode('p2p');
   $('btn-mode-local').onclick = () => setTransportMode('local');
 
-  $('btn-open-host').onclick = () => {
-    sound.init(); cleanupNetwork(); $('online-diag-log').innerHTML = '';
-    if (net.transport === 'relay') startMqttHost(0);
-    else if (net.transport === 'trystero') startTrystero('host');
-    else if (net.transport === 'p2p') startPeerHost();
-    else startLocalBC('host');
-  };
+  $('btn-open-host').onclick = () => startOnlineHost(net.transport);
 
   $('btn-join-room').onclick = () => {
-    sound.init();
     const parsed = parseRoomInput($('input-room-id').value);
     if (!parsed) { showToast('ルームIDまたは招待URLを入力してください', 'border-rose-400'); return; }
-    cleanupNetwork(); $('online-diag-log').innerHTML = '';
-    setTransportMode(parsed.mode);
-    if (parsed.mode === 'relay') startMqttGuest(parsed.room);
-    else if (parsed.mode === 'trystero') startTrystero('guest', parsed.room);
-    else if (parsed.mode === 'p2p') startPeerGuest(parsed.room);
-    else startLocalBC('guest', parsed.room);
+    startOnlineGuest(parsed.mode, parsed.room);
   };
 
   $('btn-copy-id').onclick = () => copyText(net.roomId, 'ルームID');
@@ -1604,26 +2291,22 @@ function bindEvents() {
     const base = window.location.href.split('?')[0];
     copyText(`${base}?room=${encodeURIComponent(net.roomId)}&net=${net.transport}`, '招待URL');
   };
-  $('btn-cancel-host').onclick = cleanupNetwork;
-  $('btn-cancel-online').onclick = cleanupNetwork;
+  $('btn-cancel-host').onclick = () => cleanupNetwork();
+  $('btn-cancel-online').onclick = () => cleanupNetwork();
   $('btn-switch-relay').onclick = () => {
-    setTransportMode('relay'); cleanupNetwork(); $('online-diag-log').innerHTML = '';
-    startMqttHost(0); showToast('⚡ 安定リレー(MQTT)へ切り替えました');
+    setTransportMode('auto');
+    if (net.lastAttempt && net.lastAttempt.role === 'host') {
+      startOnlineHost('auto');
+    } else {
+      cleanupNetwork();
+    }
+    showToast('✨ 自動モードへ切り替えました');
   };
   $('btn-retry-online').onclick = () => {
-    const r = net.roomId, role = net.role, tr = net.transport;
-    cleanupNetwork(); $('online-diag-log').innerHTML = '';
-    if (role === 'host') {
-      if (tr === 'relay') startMqttHost(0);
-      else if (tr === 'trystero') startTrystero('host');
-      else if (tr === 'p2p') startPeerHost();
-      else startLocalBC('host');
-    } else if (role === 'guest' && r) {
-      if (tr === 'relay') startMqttGuest(r);
-      else if (tr === 'trystero') startTrystero('guest', r);
-      else if (tr === 'p2p') startPeerGuest(r);
-      else startLocalBC('guest', r);
-    }
+    const last = net.lastAttempt;
+    if (!last) return;
+    if (last.role === 'host') startOnlineHost(last.mode);
+    else if (last.role === 'guest' && last.roomId) startOnlineGuest(last.mode, last.roomId);
   };
 
   // HUD & Modals
@@ -1638,12 +2321,40 @@ function bindEvents() {
     if (state.mode === 'cpu') startMatch('cpu');
     else {
       net.rematchReqLocal = true;
-      sendNet({ type: 'rematch' });
-      if (net.rematchReqRemote) startMatch('online');
-      else $('rematch-status').classList.remove('hidden');
+      $('btn-rematch').disabled = true;
+      sendNet({ type: 'rematch', matchNum: state.matchNum });
+      if (net.rematchRetryInterval) clearInterval(net.rematchRetryInterval);
+      const rmGen = net.sessionGen;
+      const rmMatch = state.matchNum;
+      net.rematchRetryInterval = setInterval(() => {
+        if (rmGen !== net.sessionGen || state.phase !== 'gameover' || !net.rematchReqLocal || state.matchNum !== rmMatch) {
+          clearInterval(net.rematchRetryInterval);
+          net.rematchRetryInterval = null;
+          return;
+        }
+        sendNet({ type: 'rematch', matchNum: state.matchNum });
+      }, 1000);
+
+      if (net.rematchReqRemote) {
+        if (net.role === 'host') {
+          const nextNum = state.matchNum + 1;
+          sendNet({ type: 'rematch_start', matchNum: nextNum });
+          const g = net.sessionGen;
+          setTimeout(() => { if (g === net.sessionGen && net.connected) sendNet({ type: 'rematch_start', matchNum: nextNum }); }, 150);
+          startMatch('online', nextNum);
+        } else {
+          $('rematch-status').textContent = '再戦を開始しています...';
+          $('rematch-status').classList.remove('hidden');
+        }
+      } else {
+        $('rematch-status').textContent = '相手の再戦承認を待っています...';
+        $('rematch-status').classList.remove('hidden');
+      }
     }
   };
   $('btn-res-lobby').onclick = returnToLobby;
+
+  setTransportMode('auto');
 
   // Read URL ?room=...&net=... ONCE and immediately clean query string
   const params = new URLSearchParams(window.location.search);
@@ -1651,7 +2362,7 @@ function bindEvents() {
   if (qRoom) {
     const qNet = params.get('net');
     const parsed = parseRoomInput(qRoom);
-    const mode = ['relay', 'trystero', 'p2p', 'local'].includes(qNet) ? qNet : (parsed ? parsed.mode : 'relay');
+    const mode = ['auto', 'relay', 'trystero', 'p2p', 'local'].includes(qNet) ? qNet : (parsed ? parsed.mode : 'auto');
     setTransportMode(mode);
     $('input-room-id').value = qRoom;
     showToast(`招待ルーム ${qRoom} を検出！「参加」を押してください`);
@@ -1692,8 +2403,14 @@ function updateCamera(dt) {
 
 function animate() {
   requestAnimationFrame(animate);
-  const rawDt = Math.min(clock.getDelta(), 0.05);
   const now = performance.now();
+
+  if (state.phase === 'menu') {
+    if (now - lastLobbyRenderTime < 66) return;
+    lastLobbyRenderTime = now;
+  }
+
+  const rawDt = Math.min(clock.getDelta(), 0.067);
 
   if (hitstopTimer > 0) { hitstopTimer -= rawDt; renderer.render(scene, camera); return; }
   const dt = rawDt;
@@ -1739,14 +2456,16 @@ function animate() {
       }
       if (net.role === 'host' && net.connected && now - net.lastSnapshotTime > 40) {
         net.lastSnapshotTime = now;
+        const r3 = n => Math.round(n * 1000) / 1000;
         sendNet({
           type: 'snap',
-          b: [ball.pos.x, ball.pos.y, ball.pos.z],
-          bv: [ball.vel.x, ball.vel.y, ball.vel.z],
+          b: [r3(ball.pos.x), r3(ball.pos.y), r3(ball.pos.z)],
+          bv: [r3(ball.vel.x), r3(ball.vel.y), r3(ball.vel.z)],
           drv: ball.isDrive ? 1 : 0,
-          p0: [players[0].pos.x, players[0].pos.z, players[0].facing, players[0].miyabi],
-          p1: [players[1].pos.x, players[1].pos.z, players[1].facing, players[1].miyabi, players[1].stamina],
-          sc: state.score, rl: state.rally, st: state.sideTouches, ph: state.phase
+          dcx: r3(ball.driveCurveX),
+          p0: [r3(players[0].pos.x), r3(players[0].pos.z), r3(players[0].facing), Math.round(players[0].miyabi), players[0].diveTimer > 0 ? 1 : 0, players[0].kickAnim > 0 ? 1 : 0],
+          p1: [r3(players[1].pos.x), r3(players[1].pos.z), r3(players[1].facing), Math.round(players[1].miyabi), Math.round(players[1].stamina), players[1].diveTimer > 0 ? 1 : 0, players[1].kickAnim > 0 ? 1 : 0],
+          sc: state.score, rl: state.rally, mr: state.maxRally, dc: state.driveCount, st: state.sideTouches, ph: state.phase
         });
       }
     } else if (net.role === 'guest' && net.connected) {
@@ -1755,16 +2474,24 @@ function animate() {
         const inp = getMoveInput();
         sendNet({ type: 'g_in', mx: inp.mx, mz: inp.mz, dash: inp.dash });
       }
-    }
-
-    // Ping & Disconnect Detection
-    if (state.mode === 'online' && net.connected) {
-      if (now - net.lastPingSent > 2000) {
-        net.lastPingSent = now;
-        sendNet({ type: 'ping', t: now });
-      }
-      if (net.lastMsgReceived > 0 && now - net.lastMsgReceived > 12000) {
-        showDisconnectModal('12秒以上応答がないため切断されました。');
+      if (state.phase === 'playing' || state.phase === 'serve_wait' || state.phase === 'point_pause') {
+        players.forEach(p => {
+          p.pos.lerp(p.targetPos, Math.min(1, dt * 18));
+          p.facing = lerpAngle(p.facing, p.targetFacing, Math.min(1, dt * 20));
+          p.mesh.rotation.y = p.facing;
+          if (p.diveTimer > 0) p.diveTimer = Math.max(0, p.diveTimer - dt);
+          const targetTilt = (p.isDiving || p.diveTimer > 0) ? 0.65 : 0;
+          p.mesh.rotation.x += (targetTilt - p.mesh.rotation.x) * Math.min(1, dt * 18);
+          if (p.kickAnim > 0) {
+            p.kickAnim = Math.max(0, p.kickAnim - dt);
+            p.kickLeg.rotation.x = -Math.sin((p.kickAnim / 0.22) * Math.PI) * 1.15;
+          } else {
+            p.kickLeg.rotation.x += (0 - p.kickLeg.rotation.x) * Math.min(1, dt * 18);
+          }
+        });
+        ball.pos.lerp(ball.targetPos, Math.min(1, dt * 22));
+        ball.pos.y = Math.max(BALL_RADIUS, ball.pos.y);
+        ball.spin.set(ball.vel.z * 0.7, 0, -ball.vel.x * 0.7);
       }
     }
 
@@ -1802,6 +2529,11 @@ function animate() {
     powerArcMesh.scale.set(pScale, pScale, 1);
 
     updateHUD();
+
+    if (now - lastShadowUpdateTime >= 66) {
+      lastShadowUpdateTime = now;
+      renderer.shadowMap.needsUpdate = true;
+    }
   }
 
   updateCamera(dt);
